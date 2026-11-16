@@ -1291,6 +1291,12 @@
  .zw-ort span { color: var(--text-muted); font-weight: 600; }
  .fz-badge-btn { border: none; cursor: pointer; font-family: inherit; }
  .fz-badge-btn:hover { filter: brightness(0.95); text-decoration: underline; }
+ .zw-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; }
+ .zw-new-btn { display: block; width: 100%; margin: 8px 0; padding: 10px 12px; border: 2px dashed var(--success, #16a34a); border-radius: 8px; background: transparent; color: var(--success, #16a34a); font-weight: 800; font-size: 13px; cursor: pointer; text-align: left; font-family: inherit; }
+ .zw-new-btn:hover { background: rgba(22, 163, 74, 0.07); }
+ .fe-ort { display: flex; justify-content: space-between; align-items: center; }
+ .fz-spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: fzspin 0.8s linear infinite; vertical-align: -1px; margin-right: 4px; }
+ @keyframes fzspin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -1604,6 +1610,7 @@
  <div class="pl-head-text">
  <h1 class="pl-title">🚑 Fahrzeugkontrolle</h1>
  <div class="pl-subtitle">Fach für Fach: Menge wie Soll? Abgelaufen? · nur Reiter mit „FAHRZEUG“ in Zelle A1</div>
+ <div class="ho-sub" id="fz-status" style="margin-top:2px;"></div>
  </div>
  <div class="pl-actions">
  <button type="button" class="pbtn" onclick="loadVehicles(true)" title="Sucht alle Reiter mit FAHRZEUG/SCHABLONE in A1 neu">↻ Neu laden</button>
@@ -1909,10 +1916,10 @@
 </div>
 
 <!-- POSITIONS-MANAGER -->
-<div id="mgr-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) closeManager()">
+<div id="mgr-overlay" class="sheet-overlay" style="display: none; z-index: 9999;" onclick="if (event.target === this) closeManager()">
  <div class="sheet" role="dialog" aria-label="Reihenfolge und Artikel">
  <div class="sheet-head">
- <strong>📋 Reihenfolge &amp; Artikel</strong>
+ <strong id="mgr-title">📋 Reihenfolge &amp; Artikel</strong>
  <button type="button" class="sheet-close" onclick="closeManager()" aria-label="Schließen">✕</button>
  </div>
  <div class="seg">
@@ -2004,6 +2011,21 @@
  <div class="mx-foot fz-foot" id="fz-foot"></div>
  </div>
 </div>
+<div id="fe-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) feClose()">
+ <div class="sheet mx-sheet" role="dialog" aria-label="Fahrzeugliste bearbeiten">
+ <div class="sheet-head">
+ <strong id="fe-title">✏️ Liste bearbeiten</strong>
+ <button type="button" class="sheet-close" onclick="feClose()" aria-label="Schließen">✕</button>
+ </div>
+ <div class="mx-tools">
+ <input type="search" id="fe-search" placeholder="🔍 Artikel oder Fach suchen …" oninput="if (fe) { fe.sel = null; fe.edit = null; } feRender()" style="flex: 1; height: 40px !important; text-align: left !important;">
+ <button type="button" class="pbtn" onclick="feMove(null)" title="Artikel verschieben oder tauschen">↕️ Reihenfolge</button>
+ </div>
+ <div class="mx-body" id="fe-body"></div>
+ <div class="mx-foot"><span class="ho-sub">Artikel antippen = ändern. Jede Änderung wird sofort in Google Sheets gespeichert.</span>
+ <button type="button" class="pbtn" onclick="feClose()">Schließen</button></div>
+ </div>
+</div>
 <div id="zw-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) closeZwPanel()">
  <div class="sheet mx-sheet" role="dialog" aria-label="Zwischenbestellung">
  <div class="sheet-head">
@@ -2011,7 +2033,7 @@
  <button type="button" class="sheet-close" onclick="closeZwPanel()" aria-label="Schließen">✕</button>
  </div>
  <div class="mx-tools">
- <input type="search" id="zw-search" placeholder="🔍 Medikament oder Produkt suchen …" oninput="zwSel = null; renderZw()" style="flex: 1; height: 40px !important; text-align: left !important;">
+ <input type="search" id="zw-search" placeholder="🔍 Medikament oder Produkt suchen …" oninput="zwSel = null; zwEdit = null; renderZw()" style="flex: 1; height: 40px !important; text-align: left !important;">
  </div>
  <div class="mx-body" id="zw-body"></div>
  <div class="mx-foot"><span class="ho-sub">Jede Eingabe wird sofort in Google Sheets gespeichert.</span>
@@ -2322,6 +2344,7 @@
  document.getElementById("app-main-content").style.display = "block";
  initTable();
  setTimeout(() => runNameCheck(false), 1500); // Hintergrund-Prüfung (roter Punkt)
+ setTimeout(() => { try { fzPrefetch(); } catch (_) {} }, 2500); // Fahrzeuge schon mal im Hintergrund laden
  if (/verfall/i.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); switchTab("planning"); setTimeout(openMhdPanel, 300); }
  } else {
  errorEl.innerText = "Falsche PIN. Zugriff verweigert.";
@@ -3386,13 +3409,12 @@
  // =========================================================================
  const NEW_MARK = { __new: true };
  let mgr = null;
-
- function openManager(mode) {
- if (!allItems.length) return;
- saveStepInputs();
- const cur = currentFilteredList[currentFilteredIndex];
- const ci = allItems.indexOf(cur);
- mgr = {
+ // Der Artikelverschieber arbeitet auf der Prüfliste (allItems) – oder, aus der Zwischenbestellung
+ // bzw. der Fahrzeugliste geöffnet, auf einer eigenen Liste mit eigenem Speichern (mgr.onCommit).
+ function MI() { return (mgr && mgr.items) || allItems; }
+ function mgrBase(cur, mode) {
+ const ci = MI().indexOf(cur);
+ return {
  mode: mode || "move",
  current: cur,
  source: cur,
@@ -3403,9 +3425,31 @@
  swapA: cur,
  swapB: null,
  newIdx: ci + 1,
- newDraft: { name: "", soll: "", min: "", bestellmenge: "", lagerort: cur ? cur.lagerort : "", mhd: "", exklusiv: false, bemerkung: "" },
+ newDraft: { name: "", soll: "", min: "", bestellmenge: "", lagerort: cur ? cur.lagerort : "", mhd: "", exklusiv: false, bemerkung: "", bestand: "" },
  lastChanged: null
  };
+ }
+ function openManager(mode) {
+ if (!allItems.length) return;
+ saveStepInputs();
+ mgr = mgrBase(currentFilteredList[currentFilteredIndex], mode);
+ mgrShow();
+ }
+ // opts: { items, current, mode, ctx: "zw" | "fz", title, onCommit(list, info), onDelete(item), draft, modes }
+ function openManagerFor(opts) {
+ mgr = Object.assign(mgrBase(null, opts.mode), { items: opts.items, ctx: opts.ctx, onCommit: opts.onCommit, onDelete: opts.onDelete || null, modes: opts.modes || ["move", "swap", "new"] });
+ mgr.items = opts.items; // MI() zeigt ab jetzt auf diese Liste
+ const cur = opts.current || null, ci = cur ? opts.items.indexOf(cur) : -1;
+ Object.assign(mgr, { current: cur, source: cur, target: Math.max(0, ci), swapA: cur, newIdx: ci >= 0 ? ci + 1 : opts.items.length });
+ if (opts.draft) Object.assign(mgr.newDraft, opts.draft);
+ if (mgr.mode === "move" && !cur) mgr.picking = true;
+ if (mgr.mode === "new" && opts.draft && opts.draft.lagerort) mgrAutoPlace(true);
+ mgrShow(opts.title);
+ }
+ function mgrShow(title) {
+ document.getElementById("mgr-title").textContent = title || "📋 Reihenfolge & Artikel";
+ const modes = mgr.modes || ["move", "swap", "new"];
+ ["move", "swap", "new"].forEach(x => { document.getElementById("mgr-tab-" + x).style.display = modes.includes(x) ? "" : "none"; });
  document.getElementById("mgr-search").value = "";
  document.getElementById("mgr-overlay").style.display = "flex";
  document.body.style.overflow = "hidden";
@@ -3414,6 +3458,7 @@
 
  function closeManager() {
  endDrag();
+ if (mgr && mgr.onCancel) { try { mgr.onCancel(); } catch (_) {} }
  document.getElementById("mgr-overlay").style.display = "none";
  document.body.style.overflow = "";
  mgr = null;
@@ -3421,7 +3466,7 @@
 
  function setMgrMode(m) {
  mgr.mode = m;
- mgr.picking = false;
+ mgr.picking = m === "move" && !mgr.source;
  mgr.bringHere = false;
  ["move", "swap", "new"].forEach(x => document.getElementById("mgr-tab-" + x).classList.toggle("active", x === m));
  renderMgrControls();
@@ -3430,7 +3475,7 @@
  }
 
  function mgrPreview() {
- const base = allItems.slice();
+ const base = MI().slice();
  if (mgr.mode === "move" && mgr.source) {
  const s = base.indexOf(mgr.source);
  if (s >= 0) {
@@ -3443,13 +3488,13 @@
  return base;
  }
 
- function itemLabel(it) { return it ? `Pos ${allItems.indexOf(it) + 1} · ${esc(it.name)}` : "–"; }
+ function itemLabel(it) { return it ? `Pos ${MI().indexOf(it) + 1} · ${esc(it.name)}` : "–"; }
 
  function renderMgrControls() {
  const box = document.getElementById("mgr-controls");
- const n = allItems.length;
+ const n = MI().length;
  if (mgr.mode === "move") {
- const cIdx = allItems.indexOf(mgr.current) + 1;
+ const cIdx = MI().indexOf(mgr.current) + 1;
  box.innerHTML = `
  <div class="mgr-info ${mgr.picking ? "picking" : ""}">
  <div class="mgr-line">Zu verschieben: <span class="mgr-chip">${itemLabel(mgr.source)}</span>
@@ -3466,7 +3511,7 @@
  </div>
  <div class="mgr-line" style="justify-content: flex-end; margin-top:6px;"><button type="button" class="mgr-mini danger" onclick="mgrDeleteSource()">🗑️ Artikel aus Liste entfernen</button></div>
  </details>
- <button type="button" class="mgr-mini wide" onclick="mgrPickSource(true)">⤵️ Anderen Artikel an meine aktuelle Stelle holen (Pos ${cIdx})</button>
+ ${mgr.ctx ? "" : `<button type="button" class="mgr-mini wide" onclick="mgrPickSource(true)">⤵️ Anderen Artikel an meine aktuelle Stelle holen (Pos ${cIdx})</button>`}
  <div class="mgr-hint">${mgr.picking
  ? "👆 Tippe jetzt in der Liste auf den Artikel, der " + (mgr.bringHere ? "an Pos " + cIdx + " geholt werden soll." : "verschoben werden soll.")
  : "Am Griff ⠿ festhalten und ziehen – oder die Zielstelle antippen."}</div>
@@ -3480,6 +3525,32 @@
  </div>`;
  } else {
  const d = mgr.newDraft;
+ const orte = `<datalist id="mgr-orte">${mgrOrte().map(o => `<option value="${esc(o)}">`).join("")}</datalist>`;
+ const posBlock = `<div class="mgr-line mgr-step">Einfügen an Position:
+ <button type="button" class="mgr-mini" onclick="mgrNudge(-1)">▲</button>
+ <input type="number" class="mgr-target" id="mgr-target" min="1" max="${n + 1}" inputmode="numeric" value="${mgr.newIdx + 1}" onchange="mgrSetTarget(this.value)">
+ <button type="button" class="mgr-mini" onclick="mgrNudge(1)">▼</button>
+ <span style="color: var(--text-muted);">von ${n + 1}</span>
+ </div>
+ <div class="mgr-hint">Der grüne Platzhalter in der Liste zeigt, wo der Artikel landet. Zum Ändern die Stelle antippen oder am ⠿ ziehen.${mgr.ctx ? " Passt der " + (mgr.ctx === "fz" ? "Fach-Name" : "Lagerort") + " zu vorhandenen Artikeln, springt er automatisch dorthin." : ""}</div>`;
+ if (mgr.ctx === "fz") {
+ box.innerHTML = `
+ <div class="mgr-info">
+ <div class="mgr-newform">
+ <div class="full"><label for="mgr-new-name">Bezeichnung *</label>
+ <input type="text" id="mgr-new-name" value="${esc(d.name)}" placeholder="z. B. Amiodaron 150 mg Amp." oninput="mgrNewField('name', this.value)"></div>
+ <div class="full"><label>Fach</label><input type="text" list="mgr-orte" value="${esc(d.lagerort)}" placeholder="z. B. RTW - Fach 4" oninput="mgrNewField('lagerort', this.value)">${orte}</div>
+ <div><label>Soll (Max)</label><input type="number" inputmode="numeric" min="0" value="${esc(d.soll)}" oninput="mgrNewField('soll', this.value)"></div>
+ <div><label>Min</label><input type="number" inputmode="numeric" min="0" value="${esc(d.min)}" oninput="mgrNewField('min', this.value)"></div>
+ <div><label>Ist im Fahrzeug</label><input type="number" inputmode="numeric" min="0" value="${esc(d.bestand)}" placeholder="= Soll" oninput="mgrNewField('bestand', this.value)"></div>
+ <div><label>MHD / Verfall</label><input type="date" value="${esc(d.mhd)}" oninput="mgrNewField('mhd', this.value)"></div>
+ <div class="full"><label>Bemerkung</label><input type="text" value="${esc(d.bemerkung)}" oninput="mgrNewField('bemerkung', this.value)"></div>
+ </div>
+ ${posBlock}
+ </div>`;
+ updateMgrSummary();
+ return;
+ }
  box.innerHTML = `
  <div class="mgr-info">
  <div class="mgr-newform">
@@ -3487,20 +3558,14 @@
  <input type="text" id="mgr-new-name" value="${esc(d.name)}" placeholder="z. B. Amiodaron 150 mg Amp." oninput="mgrNewField('name', this.value)"></div>
  <div><label>Soll</label><input type="number" inputmode="numeric" min="0" value="${esc(d.soll)}" oninput="mgrNewField('soll', this.value)"></div>
  <div><label>Min</label><input type="number" inputmode="numeric" min="0" value="${esc(d.min)}" oninput="mgrNewField('min', this.value)"></div>
- <div><label>Lagerort</label><input type="text" value="${esc(d.lagerort)}" oninput="mgrNewField('lagerort', this.value)"></div>
+ <div><label>Lagerort</label><input type="text" list="mgr-orte" value="${esc(d.lagerort)}" oninput="mgrNewField('lagerort', this.value)">${orte}</div>
  <div><label>Bestellmenge</label><input type="number" inputmode="numeric" min="0" value="${esc(d.bestellmenge)}" oninput="mgrNewField('bestellmenge', this.value)"></div>
  <div><label>MHD / Verfall</label><input type="date" value="${esc(d.mhd)}" oninput="mgrNewField('mhd', this.value)"></div>
  <div style="display:flex; align-items:flex-end;"><label style="display:flex; gap:6px; align-items:center; font-size:12px; color: var(--exclusive); margin:0 0 10px 0;">
  <input type="checkbox" ${d.exklusiv ? "checked" : ""} onchange="mgrNewField('exklusiv', this.checked)" style="width:18px; height:18px;"> ⭐ Exklusiv</label></div>
  <div class="full"><label>Bemerkung</label><input type="text" value="${esc(d.bemerkung)}" oninput="mgrNewField('bemerkung', this.value)"></div>
  </div>
- <div class="mgr-line mgr-step">Einfügen an Position:
- <button type="button" class="mgr-mini" onclick="mgrNudge(-1)">▲</button>
- <input type="number" class="mgr-target" id="mgr-target" min="1" max="${n + 1}" inputmode="numeric" value="${mgr.newIdx + 1}" onchange="mgrSetTarget(this.value)">
- <button type="button" class="mgr-mini" onclick="mgrNudge(1)">▼</button>
- <span style="color: var(--text-muted);">von ${n + 1}</span>
- </div>
- <div class="mgr-hint">Oder den grünen Platzhalter am ⠿ an die gewünschte Stelle ziehen bzw. die Stelle antippen.</div>
+ ${posBlock}
  </div>`;
  }
  updateMgrSummary();
@@ -3516,10 +3581,10 @@
  if (!mgr) return;
  const list = document.getElementById("mgr-list");
  const q = normName(document.getElementById("mgr-search").value);
- const preview = mgr.mode === "swap" ? allItems.slice() : mgrPreview();
- const srcOld = mgr.source ? allItems.indexOf(mgr.source) : -1;
+ const preview = mgr.mode === "swap" ? MI().slice() : mgrPreview();
+ const srcOld = mgr.source ? MI().indexOf(mgr.source) : -1;
  const showGhost = mgr.mode === "move" && !q && srcOld >= 0 && srcOld !== mgr.target;
- const ghostAfter = showGhost ? (srcOld === 0 ? null : allItems[srcOld - 1]) : undefined;
+ const ghostAfter = showGhost ? (srcOld === 0 ? null : MI()[srcOld - 1]) : undefined;
  let html = "";
  if (showGhost && ghostAfter === null) html += ghostHtml(srcOld);
 
@@ -3527,7 +3592,7 @@
  const isNew = it === NEW_MARK;
  const name = isNew ? (mgr.newDraft.name || "Neuer Artikel") : it.name;
  if (q && !isNew && !normName(name).includes(q)) return;
- const oldIdx = isNew ? -1 : allItems.indexOf(it);
+ const oldIdx = isNew ? -1 : MI().indexOf(it);
  const cls = ["mgr-row"];
  let tag = "";
  if (mgr.mode === "move") {
@@ -3535,15 +3600,15 @@
  else if (oldIdx !== j) tag = `<span class="mgr-tag shift">${j > oldIdx ? "↓" : "↑"} war ${oldIdx + 1}</span>`;
  if (mgr.picking) cls.push("pick-mode");
  } else if (mgr.mode === "swap") {
- if (it === mgr.swapA) { cls.push("is-a"); tag = mgr.swapB ? `A → Pos ${allItems.indexOf(mgr.swapB) + 1}` : "A"; }
- else if (it === mgr.swapB) { cls.push("is-b"); tag = `B → Pos ${allItems.indexOf(mgr.swapA) + 1}`; }
+ if (it === mgr.swapA) { cls.push("is-a"); tag = mgr.swapB ? `A → Pos ${MI().indexOf(mgr.swapB) + 1}` : "A"; }
+ else if (it === mgr.swapB) { cls.push("is-b"); tag = `B → Pos ${MI().indexOf(mgr.swapA) + 1}`; }
  } else {
  if (isNew) { cls.push("is-new"); tag = "NEU"; }
  else if (oldIdx !== j) tag = `<span class="mgr-tag shift">↓ war ${oldIdx + 1}</span>`;
  }
  if (mgr.lastChanged && it === mgr.lastChanged) cls.push("pop");
  const tagHtml = tag.startsWith("<span") ? tag : (tag ? `<span class="mgr-tag">${tag}</span>` : "");
- const curTag = (!isNew && it === mgr.current && mgr.mode !== "new") ? `<span class="mgr-tag cur">📍 hier stehe ich</span>` : "";
+ const curTag = (!isNew && it === mgr.current && mgr.mode !== "new" && !mgr.ctx) ? `<span class="mgr-tag cur">📍 hier stehe ich</span>` : "";
  const sub = isNew ? (mgr.newDraft.lagerort || "") : [it.lagerort, it.exklusiv ? "⭐ Exklusiv" : "", it.isNew ? "🆕 neu" : ""].filter(Boolean).join(" · ");
  const draggable = mgr.mode !== "new" || isNew;
  html += `<div class="${cls.join(" ")}" data-j="${j}" onclick="mgrTapRow(${j})">
@@ -3576,7 +3641,7 @@
 
  function mgrTapRow(j) {
  if (mgr.suppressClickUntil && Date.now() < mgr.suppressClickUntil) return;
- const preview = mgr.mode === "swap" ? allItems.slice() : mgrPreview();
+ const preview = mgr.mode === "swap" ? MI().slice() : mgrPreview();
  const it = preview[j];
  if (!it) return;
  if (mgr.mode === "move") {
@@ -3584,9 +3649,9 @@
  if (it === NEW_MARK) return;
  mgr.source = it;
  mgr.picking = false;
- const s = allItems.indexOf(it);
+ const s = MI().indexOf(it);
  if (mgr.bringHere) {
- const c = allItems.indexOf(mgr.current);
+ const c = MI().indexOf(mgr.current);
  mgr.target = s < c ? c - 1 : c;
  mgr.focusSource = true;
  } else {
@@ -3617,6 +3682,7 @@
  } else {
  if (it === NEW_MARK) return;
  mgr.newIdx = j;
+ mgr.newPlaced = true;
  mgr.lastChanged = NEW_MARK;
  renderMgrList(false);
  updateTargetInput();
@@ -3634,8 +3700,8 @@
  function mgrSetTarget(v) {
  const n = Number(v);
  if (isNaN(n)) return;
- if (mgr.mode === "new") mgr.newIdx = clamp(Math.round(n) - 1, 0, allItems.length);
- else mgr.target = clamp(Math.round(n) - 1, 0, allItems.length - 1);
+ if (mgr.mode === "new") { mgr.newIdx = clamp(Math.round(n) - 1, 0, MI().length); mgr.newPlaced = true; }
+ else mgr.target = clamp(Math.round(n) - 1, 0, MI().length - 1);
  mgr.lastChanged = mgr.mode === "new" ? NEW_MARK : mgr.source;
  updateTargetInput();
  const inp = document.getElementById("mgr-target");
@@ -3651,6 +3717,7 @@
 
  function mgrNewField(key, val) {
  mgr.newDraft[key] = val;
+ if (key === "lagerort") mgrAutoPlace(false);
  if (key === "name" || key === "lagerort") {
  const row = document.querySelector("#mgr-list .is-new .mgr-name");
  if (row) row.innerHTML = esc(mgr.newDraft.name || "Neuer Artikel") + (mgr.newDraft.lagerort ? `<small>${esc(mgr.newDraft.lagerort)}</small>` : "");
@@ -3664,7 +3731,7 @@
  const btn = document.getElementById("mgr-commit");
  let html = "", ok = false;
  if (mgr.mode === "move") {
- const s = allItems.indexOf(mgr.source), t = mgr.target;
+ const s = MI().indexOf(mgr.source), t = mgr.target;
  if (mgr.picking) html = "Artikel in der Liste antippen …";
  else if (s >= 0 && s !== t) {
  ok = true;
@@ -3674,7 +3741,7 @@
  } else if (mgr.mode === "swap") {
  if (mgr.swapA && mgr.swapB) {
  ok = true;
- html = `Tausch: <b>${esc(mgr.swapA.name)}</b> (Pos ${allItems.indexOf(mgr.swapA) + 1}) ⇄ <b>${esc(mgr.swapB.name)}</b> (Pos ${allItems.indexOf(mgr.swapB) + 1})`;
+ html = `Tausch: <b>${esc(mgr.swapA.name)}</b> (Pos ${MI().indexOf(mgr.swapA) + 1}) ⇄ <b>${esc(mgr.swapB.name)}</b> (Pos ${MI().indexOf(mgr.swapB) + 1})`;
  } else html = "Zweiten Artikel für den Tausch antippen.";
  btn.innerText = "Tauschen";
  } else {
@@ -3682,6 +3749,7 @@
  else html = "Bitte eine Bezeichnung eingeben.";
  btn.innerText = "Einfügen";
  }
+ if (mgr.ctx) btn.innerText += " & speichern";
  el.innerHTML = html;
  btn.disabled = !ok;
  }
@@ -3689,28 +3757,30 @@
  function mgrDeleteSource() {
  const it = mgr.source;
  if (!it) return;
- if (allItems.length <= 1) { showToast("Der letzte Artikel kann nicht entfernt werden.", "warn"); return; }
+ if (MI().length <= 1) { showToast("Der letzte Artikel kann nicht entfernt werden.", "warn"); return; }
+ if (mgr.onDelete) { const fn = mgr.onDelete; mgr.onCancel = null; closeManager(); fn(it); return; }
  if (!confirm(`„${it.name}“ wirklich aus der Liste entfernen?\n\nBeim nächsten ☁️ Sichern wird die Zeile auch in Google Sheets gelöscht.`)) return;
  const idxInFiltered = currentFilteredIndex;
- const i = allItems.indexOf(it);
- allItems.splice(i, 1);
+ const i = MI().indexOf(it);
+ MI().splice(i, 1);
  if (!it.isNew) deletedOffsets.push(it.origOffset);
  finishStructuralChange(null, idxInFiltered, `🗑️ „${esc(it.name)}“ entfernt – mit ☁️ Sichern übernehmen`);
  }
 
  function commitManager() {
  if (!mgr) return;
+ if (mgr.onCommit) { commitManagerExt(); return; }
  const keepIdx = currentFilteredIndex;
  let focus = null, msg = "";
  if (mgr.mode === "move") {
- const s = allItems.indexOf(mgr.source);
+ const s = MI().indexOf(mgr.source);
  if (s < 0 || s === mgr.target) return;
  allItems = mgrPreview();
  msg = `↕️ „${esc(mgr.source.name)}“ von Pos ${s + 1} nach Pos ${mgr.target + 1} verschoben`;
  if (mgr.focusSource) focus = mgr.source;
  } else if (mgr.mode === "swap") {
  if (!mgr.swapA || !mgr.swapB) return;
- const a = allItems.indexOf(mgr.swapA), b = allItems.indexOf(mgr.swapB);
+ const a = MI().indexOf(mgr.swapA), b = MI().indexOf(mgr.swapB);
  allItems[a] = mgr.swapB; allItems[b] = mgr.swapA;
  msg = `⇄ Pos ${a + 1} und Pos ${b + 1} getauscht`;
  } else {
@@ -3730,9 +3800,56 @@
  }
  finishStructuralChange(focus, keepIdx, msg + " – mit ☁️ Sichern in die Tabelle schreiben");
  }
+ // Zwischenbestellung / Fahrzeugliste: neue Liste berechnen und an den Aufrufer zum Speichern geben
+ function commitManagerExt() {
+ const list = MI().slice(), info = { kind: mgr.mode };
+ if (mgr.mode === "move") {
+ const s = list.indexOf(mgr.source);
+ if (s < 0 || s === mgr.target) return;
+ const res = mgrPreview();
+ Object.assign(info, { item: mgr.source, from: s, to: mgr.target });
+ list.length = 0; list.push(...res);
+ } else if (mgr.mode === "swap") {
+ if (!mgr.swapA || !mgr.swapB) return;
+ const a = list.indexOf(mgr.swapA), b = list.indexOf(mgr.swapB);
+ list[a] = mgr.swapB; list[b] = mgr.swapA;
+ Object.assign(info, { a: mgr.swapA, b: mgr.swapB });
+ } else {
+ const d = mgr.newDraft;
+ if (!d.name.trim()) return;
+ info.draft = Object.assign({}, d, { name: d.name.trim() });
+ info.at = clamp(mgr.newIdx, 0, list.length);
+ list.splice(info.at, 0, NEW_MARK);
+ }
+ const fn = mgr.onCommit;
+ mgr.onCancel = null;
+ closeManager();
+ fn(list, info);
+ }
+ // Neuer Artikel: passt der Lagerort/das Fach zu vorhandenen Artikeln, wandert der Platzhalter
+ // automatisch hinter den letzten Artikel dort (solange man ihn nicht selbst platziert hat).
+ function mgrAutoPlace(silent) {
+ if (!mgr || mgr.mode !== "new" || mgr.newPlaced) return;
+ const o = normName(mgr.newDraft.lagerort);
+ if (!o) return;
+ let last = -1;
+ MI().forEach((it, i) => { if (normName(it.lagerort) === o) last = i; });
+ if (last < 0) return;
+ mgr.newIdx = last + 1;
+ if (silent) return;
+ mgr.lastChanged = NEW_MARK;
+ updateTargetInput();
+ renderMgrList(false);
+ scrollMgrTo(".is-new");
+ }
+ function mgrOrte() {
+ const o = [];
+ MI().forEach(it => { const x = String(it.lagerort || "").trim(); if (x && !o.includes(x)) o.push(x); });
+ return o;
+ }
 
  function finishStructuralChange(focus, keepIdx, msg) {
- allItems.forEach((it, i) => { it.pos = i + 1; }); // Prüfreihenfolge neu durchzählen
+ MI().forEach((it, i) => { it.pos = i + 1; }); // Prüfreihenfolge neu durchzählen
  layoutDirty = true;
  saveTerminalOrder();
  updateFilterCounts();
@@ -3750,7 +3867,7 @@
  // ---------------------------------------------------------------------
  let drag = null;
 
- function currentPreview() { return mgr.mode === "swap" ? allItems.slice() : mgrPreview(); }
+ function currentPreview() { return mgr.mode === "swap" ? MI().slice() : mgrPreview(); }
 
  function mgrPointerDown(e) {
  if (!mgr || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -3784,7 +3901,7 @@
  // Wird ein anderer Artikel gezogen als der gewählte, gilt ab jetzt dieser
  if (mgr.mode === "move" && drag.it !== mgr.source) {
  mgr.source = drag.it;
- mgr.target = allItems.indexOf(drag.it);
+ mgr.target = MI().indexOf(drag.it);
  mgr.picking = false; mgr.bringHere = false; mgr.focusSource = false;
  renderMgrControls();
  renderMgrList(false);
@@ -3832,7 +3949,7 @@
  const hit = rows.find(r => { const b = r.getBoundingClientRect(); return drag.y >= b.top && drag.y <= b.bottom; });
  if (hit) {
  hit.classList.add("drop-hover");
- drag.swapWith = allItems[Number(hit.dataset.j)];
+ drag.swapWith = MI()[Number(hit.dataset.j)];
  setGhostNum("⇄");
  } else setGhostNum(drag.fromJ + 1);
  return;
@@ -3882,6 +3999,7 @@
  mgr.lastChanged = it;
  } else if (mgr.mode === "new" && drag.ins !== undefined) {
  mgr.newIdx = drag.ins;
+ mgr.newPlaced = true;
  mgr.lastChanged = NEW_MARK;
  } else if (mgr.mode === "swap" && drag.swapWith && drag.swapWith !== it) {
  mgr.swapA = it;
@@ -6472,7 +6590,7 @@
  // ZWISCHENBESTELLUNG / EINZELARTIKEL (Startmenü)
  // Artikel suchen -> "leer" (Bestellmenge = Soll) oder "es fehlen n" -> später "Ware gekommen: n"
  // =========================================================================
- let zwSel = null, zwOrt = "", zwOpenShown = false;
+ let zwSel = null, zwOrt = "", zwOpenShown = false, zwEdit = null;
  async function openZwPanel() {
  mhdTempSession = !allItems.length;
  if (mhdTempSession) draftSuppressed = true;
@@ -6481,7 +6599,7 @@
  } catch (e) { alert("Google-Tabelle konnte nicht gelesen werden: " + e.message); endMhdTempSession(); return; }
  if (mhdTempSession) { draftSuppressed = true; clearDraft(); }
  if (!allItems.length) { endMhdTempSession(); return; }
- zwSel = null;
+ zwSel = null; zwEdit = null;
  document.getElementById("zw-search").value = "";
  document.getElementById("zw-overlay").style.display = "flex";
  document.body.style.overflow = "hidden";
@@ -6499,11 +6617,17 @@
  const body = document.getElementById("zw-body");
  const q = normName(document.getElementById("zw-search").value);
  let html = "";
- if (zwSel) {
+ if (zwSel && zwEdit) {
+ html += zwEditHtml();
+ } else if (zwSel) {
  const it = zwSel, soll = Number(it.soll) || 0, bm = zwBm(it), ist = Math.max(0, soll - bm);
  html += `<div class="zw-card">
  <div class="mx-name">${esc(it.name)}</div>
- <div class="mx-sub">${esc(it.lagerort || "ohne Lagerort")} · Pos ${esc(String(it.pos))}${it.exklusiv ? " · ⭐ Exklusiv" : ""}</div>
+ <div class="mx-sub">${esc(it.lagerort || "ohne Lagerort")} · Pos ${esc(String(it.pos))}${it.exklusiv ? " · ⭐ Exklusiv" : ""}${it.min !== "" && it.min !== undefined ? ` · Min ${esc(String(it.min))}` : ""}${it.bemerkung ? ` · ${esc(it.bemerkung)}` : ""}</div>
+ <div class="zw-tools">
+ <button type="button" class="pbtn pbtn-sm" onclick="zwEditOpen()">✏️ Stammdaten bearbeiten</button>
+ <button type="button" class="pbtn pbtn-sm" onclick="zwMove()">↕️ Position in der Liste</button>
+ </div>
  <div class="zw-nums"><span>Soll <strong>${soll}</strong></span><span>Bestand <strong>${ist}</strong></span><span class="${bm ? "zw-open" : ""}">offen bestellt <strong>${bm}</strong></span></div>
  <div class="zw-sec"><div class="zw-h">🛒 Nachbestellen – es ist zu wenig da</div>
  <div class="zw-line">
@@ -6522,8 +6646,11 @@
  </div>`;
  } else if (q) {
  const hits = allItems.filter(it => normName(it.name).includes(q) || normName(it.lagerort).includes(q)).slice(0, 12);
+ const raw = document.getElementById("zw-search").value.trim();
  html += hits.length ? hits.map(it => zwRow(it)).join("") : `<div class="empty-state">Kein Artikel gefunden.</div>`;
+ html += `<button type="button" class="zw-new-btn" onclick="zwNew(document.getElementById('zw-search').value.trim())">➕ „${esc(raw)}“ als neuen Artikel anlegen</button>`;
  } else {
+ html += `<button type="button" class="zw-new-btn" onclick="zwNew('')">➕ Neuen Artikel anlegen</button>`;
  const open = allItems.filter(it => zwBm(it) > 0);
  if (open.length) html += `<details class="zw-open-box"${open.length <= 5 || zwOpenShown ? " open" : ""} ontoggle="zwOpenShown = this.open"><summary class="mx-group" style="cursor:pointer;">Offen bestellt (${open.length}) – antippen zum ${open.length <= 5 ? "Einklappen" : "Aufklappen"}</summary>${open.map(it => zwRow(it)).join("")}</details>`;
  // Zum Durchblättern, falls einem der Name nicht einfällt: alle Artikel nach Lagerort
@@ -6546,7 +6673,126 @@
  return `<button type="button" class="zw-row" onclick="zwPick(${idx})"><span><strong>${esc(it.name)}</strong><br><span class="mx-sub">${esc(it.lagerort || "")}</span></span>
  <span class="zw-tag ${bm ? "zw-open" : ""}">${bm ? `offen: ${bm}` : `Soll ${Number(it.soll) || 0}`}</span></button>`;
  }
- function zwPick(idx) { zwSel = allItems[idx] || null; renderZw(); }
+ function zwPick(idx) { zwSel = allItems[idx] || null; zwEdit = null; renderZw(); }
+
+ // --- Stammdaten, neue Artikel, Position (alles sofort gespeichert) ---------
+ function zwEditOpen() {
+ const it = zwSel; if (!it) return;
+ zwEdit = { name: it.name, soll: it.soll ?? "", min: it.min ?? "", lagerort: it.lagerort || "", bemerkung: it.bemerkung || "", mhd: it.mhd || "", exklusiv: !!it.exklusiv };
+ renderZw();
+ setTimeout(() => { const n = document.getElementById("zw-e-name"); if (n) n.focus(); }, 30);
+ }
+ function zwEditHtml() {
+ const e = zwEdit, it = zwSel;
+ const orte = [];
+ allItems.forEach(x => { const o = String(x.lagerort || "").trim(); if (o && !orte.includes(o)) orte.push(o); });
+ return `<div class="zw-card">
+ <div class="mx-name">✏️ Stammdaten bearbeiten</div>
+ <div class="mx-sub">Pos ${esc(String(it.pos))} · wird direkt in die Google-Tabelle geschrieben (nur Zellen ohne Formel)</div>
+ <div class="mgr-newform" style="margin-top:8px;">
+ <div class="full"><label for="zw-e-name">Bezeichnung *</label><input type="text" id="zw-e-name" value="${esc(e.name)}" oninput="zwEdit.name = this.value"></div>
+ <div><label>Soll</label><input type="number" inputmode="numeric" min="0" value="${esc(String(e.soll))}" oninput="zwEdit.soll = this.value"></div>
+ <div><label>Min</label><input type="number" inputmode="numeric" min="0" value="${esc(String(e.min))}" oninput="zwEdit.min = this.value"></div>
+ <div class="full"><label>Lagerort</label><input type="text" list="zw-orte" value="${esc(e.lagerort)}" oninput="zwEdit.lagerort = this.value"><datalist id="zw-orte">${orte.map(o => `<option value="${esc(o)}">`).join("")}</datalist></div>
+ <div><label>MHD / Verfall</label><input type="date" value="${esc(e.mhd)}" oninput="zwEdit.mhd = this.value"></div>
+ <div style="display:flex; align-items:flex-end;"><label style="display:flex; gap:6px; align-items:center; font-size:12px; color: var(--exclusive); margin:0 0 10px 0;">
+ <input type="checkbox" ${e.exklusiv ? "checked" : ""} onchange="zwEdit.exklusiv = this.checked" style="width:18px; height:18px;"> ⭐ Exklusiv</label></div>
+ <div class="full"><label>Bemerkung</label><input type="text" value="${esc(e.bemerkung)}" oninput="zwEdit.bemerkung = this.value"></div>
+ </div>
+ <div class="zw-tools" style="justify-content: space-between;">
+ <button type="button" class="pbtn pbtn-sm" style="color: var(--danger);" onclick="zwDelete(zwSel)">🗑️ Artikel entfernen</button>
+ <span style="display:flex; gap:6px;">
+ <button type="button" class="pbtn" onclick="zwEdit = null; renderZw()">Abbrechen</button>
+ <button type="button" class="pbtn pbtn-primary" onclick="zwEditSave()">💾 Speichern</button>
+ </span>
+ </div>
+ </div>`;
+ }
+ // Führt eine Änderung an der Artikelliste aus und speichert sofort – bei einem Fehler wird alles zurückgedreht.
+ async function zwPersist(change, msg, focus) {
+ const backup = { list: allItems.slice(), objs: allItems.map(it => [it, Object.assign({}, it)]), del: deletedOffsets.slice(), layout: layoutDirty };
+ change();
+ allItems.forEach((it, i) => { it.pos = i + 1; });
+ layoutDirty = true;
+ saveTerminalOrder();
+ markUnsynced();
+ if (mhdTempSession) draftSuppressed = true;
+ try {
+ await withLoader("Speichere in Google Sheets …", msg.replace(/<[^>]+>/g, ""), () => syncItemsToCloud(), false);
+ } catch (e) {
+ allItems = backup.list; backup.objs.forEach(([it, copy]) => { Object.keys(it).forEach(k => delete it[k]); Object.assign(it, copy); });
+ deletedOffsets = backup.del; layoutDirty = backup.layout;
+ allItems.forEach((it, i) => { it.pos = i + 1; });
+ saveTerminalOrder();
+ if (mhdTempSession) clearDraft();
+ alert("Speichern fehlgeschlagen – es wurde nichts geändert.\n\n" + e.message);
+ renderZw();
+ return false;
+ }
+ if (mhdTempSession) { clearDraft(); draftSuppressed = true; }
+ if (!mhdTempSession && currentFilteredList.length) {
+ const cur = currentFilteredList[currentFilteredIndex];
+ try { updateFilterCounts(); rebuildFilteredList(allItems.includes(cur) ? cur : null, currentFilteredIndex); renderStep(); } catch (_) {}
+ }
+ showToast(msg, "ok", 5000);
+ if (focus !== undefined) zwSel = focus;
+ zwEdit = null;
+ renderZw();
+ return true;
+ }
+ function zwEditSave() {
+ const it = zwSel, e = zwEdit; if (!it || !e) return;
+ const name = String(e.name || "").trim();
+ if (!name) { alert("Bitte eine Bezeichnung eintragen."); return; }
+ const dup = allItems.find(x => x !== it && normName(x.name) === normName(name));
+ if (dup && !confirm(`Es gibt schon einen Artikel „${dup.name}“. Trotzdem so nennen?`)) return;
+ const num = v => (v !== "" && v !== null && !isNaN(v)) ? Number(v) : 0;
+ zwPersist(() => {
+ it.name = name; it.soll = num(e.soll); it.min = num(e.min);
+ it.lagerort = String(e.lagerort || "").trim(); it.bemerkung = String(e.bemerkung || "").trim();
+ it.exklusiv = !!e.exklusiv;
+ if ((e.mhd || "") !== (it.mhd || "")) { it.mhd = e.mhd || ""; it.meldetext = computeMeldetext(it.mhd).text; }
+ }, `✏️ Stammdaten von „${esc(name)}“ gespeichert`, it);
+ }
+ function zwDelete(it) {
+ if (!it) return;
+ if (allItems.length <= 1) return;
+ if (!confirm(`„${it.name}“ wirklich aus der Lagerliste entfernen?\n\nIn der Google-Tabelle wird die Zeile nur geleert (Formeln bleiben stehen). Verweise, z. B. aus der Bestellliste, zeigen danach auf eine leere Zeile.`)) return;
+ zwPersist(() => {
+ allItems.splice(allItems.indexOf(it), 1);
+ if (!it.isNew && it.origOffset != null) deletedOffsets.push(it.origOffset);
+ }, `🗑️ „${esc(it.name)}“ entfernt`, null);
+ }
+ function zwMove() {
+ const it = zwSel; if (!it) return;
+ openManagerFor({
+ items: allItems, ctx: "zw", mode: "move", modes: ["move", "swap"], current: it,
+ title: "↕️ Position in der Prüfreihenfolge",
+ onDelete: x => zwDelete(x),
+ onCommit: (list, info) => zwPersist(() => { allItems = list; },
+ info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“: Pos ${info.from + 1} → Pos ${info.to + 1}`, info.kind === "swap" ? zwSel : info.item)
+ });
+ }
+ function zwNew(name) {
+ const looksLikeOrt = name && allItems.some(x => normName(x.lagerort) === normName(name));
+ openManagerFor({
+ items: allItems, ctx: "zw", mode: "new", modes: ["new"], current: null,
+ title: "➕ Neuer Artikel – wo kommt er in die Liste?",
+ draft: looksLikeOrt ? { lagerort: name } : { name: name || "" },
+ onCommit: (list, info) => {
+ const d = info.draft, num = v => (v !== "" && !isNaN(v)) ? Number(v) : 0;
+ const it = {
+ rowIdx: null, origOffset: null, origName: "", isNew: true, pos: 0,
+ name: d.name, min: num(d.min), soll: num(d.soll), bestand: 0,
+ bestellmenge: d.bestellmenge !== "" && !isNaN(d.bestellmenge) ? Number(d.bestellmenge) : "",
+ lagerort: (d.lagerort || "").trim(), exklusiv: !!d.exklusiv, bemerkung: (d.bemerkung || "").trim(),
+ mhd: d.mhd || "", meldetext: computeMeldetext(d.mhd || "").text
+ };
+ list[list.indexOf(NEW_MARK)] = it;
+ zwPersist(() => { allItems = list; }, `➕ „${esc(it.name)}“ an Pos ${info.at + 1} eingefügt`, it);
+ }
+ });
+ }
  async function zwSave(it, newBm, msg) {
  const old = it.bestellmenge;
  it.bestellmenge = newBm;
@@ -6664,8 +6910,55 @@
  const res = await postToScript({ action: "LIST_VEHICLES" });
  return res.vehicles || [];
  }
+ // Schnellstart: zuletzt geladener Stand liegt auf dem Gerät und erscheint sofort,
+ // der aktuelle Stand kommt im Hintergrund (Kontrolle/Bearbeiten warten darauf).
+ const KEY_FZCACHE = "rw_sassnitz_fz_cache";
+ let fzRefreshing = null, fzCacheTimer = null, fzRefreshFailed = false;
+ function fzCacheSave() {
+ clearTimeout(fzCacheTimer);
+ fzCacheTimer = setTimeout(() => { if (fzData && fzLoadedAt) { try { LS.set(KEY_FZCACHE, { at: fzLoadedAt, data: fzData }); } catch (_) {} } }, 400);
+ }
+ function fzStatus() {
+ const el = document.getElementById("fz-status"); if (!el) return;
+ if (fzRefreshing) el.innerHTML = `<span class="fz-spin"></span> Aktualisiere aus Google …${fzLoadedAt ? "" : " (angezeigt: zuletzt geladener Stand)"}`;
+ else if (fzRefreshFailed && fzData) el.innerHTML = `⚠️ Google gerade nicht erreichbar – angezeigt wird der Stand vom ${fmtDateTimeDE(new Date(fzLoadedAt || (LS.get(KEY_FZCACHE, {}) || {}).at || Date.now()).toISOString())}.`;
+ else if (fzLoadedAt) el.textContent = `Stand: ${new Date(fzLoadedAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`;
+ else el.textContent = "";
+ }
+ function fzRefresh() {
+ if (fzRefreshing) return fzRefreshing;
+ const known = fzKnownList();
+ if (!known.length || !getSheetId()) return Promise.resolve(false);
+ fzRefreshFailed = false;
+ fzRefreshing = loadVehiclesFast(known).then(data => {
+ fzData = data; fzLoadedAt = Date.now(); fzCacheSave();
+ return true;
+ }).catch(() => { fzRefreshFailed = true; return false; }).finally(() => {
+ fzRefreshing = null;
+ if (activeTab === "vehicles") renderVehicles();
+ fzStatus();
+ });
+ fzStatus();
+ return fzRefreshing;
+ }
+ // Kurz nach dem Entsperren schon mal laden – bis man den Reiter öffnet, ist meist alles da.
+ function fzPrefetch() {
+ if (fzData && fzLoadedAt) return;
+ if (!fzData) { const c = LS.get(KEY_FZCACHE, null); if (c && Array.isArray(c.data)) fzData = c.data; }
+ fzRefresh();
+ }
+ // Vor Kontrolle/Bearbeiten: läuft gerade das Aktualisieren, darauf warten (mit Ladeanzeige)
+ async function fzEnsureFresh() {
+ if (fzRefreshing) await withLoader("Lade den aktuellen Stand …", "Fahrzeuge aus Google", () => fzRefreshing);
+ }
  async function loadVehicles(force) {
- if (!force && fzData && Date.now() - fzLoadedAt < 120000) { renderVehicles(); return; }
+ if (!force && fzData && Date.now() - fzLoadedAt < 120000) { renderVehicles(); fzStatus(); return; }
+ if (!force && !fzData) { const c = LS.get(KEY_FZCACHE, null); if (c && Array.isArray(c.data) && c.data.length) fzData = c.data; }
+ if (!force && fzData && fzKnownList().length) {
+ renderVehicles(); // sofort zeigen, was da ist …
+ fzRefresh(); // … und im Hintergrund aktualisieren
+ return;
+ }
  const known = fzKnownList();
  try {
  fzData = await withLoader("Lade die Fahrzeuge …", force || !known.length ? "suche alle markierten Reiter (Google-Skript)" : known.filter(x => !x.template).map(x => x.name).join(", "), async () => {
@@ -6676,7 +6969,7 @@
  fzRememberList(full);
  return full;
  });
- fzLoadedAt = Date.now();
+ fzLoadedAt = Date.now(); fzRefreshFailed = false; fzCacheSave(); fzStatus();
  } catch (e) {
  document.getElementById("fz-list").innerHTML = e.message === "OLD_SCRIPT"
  ? `<div class="empty-state">⛔ Das Google-Skript hinter dem eingestellten App-Link ist noch <strong>Version ${esc(String(e.version))}</strong> – die Fahrzeugkontrolle braucht <strong>3.2</strong>.<br><br>
@@ -6730,9 +7023,11 @@
  <button type="button" class="pbtn pbtn-primary" onclick="fzStart(${vi}, 'full')">${draft && draft.mode === "full" ? `▶ Fortsetzen (Fach ${Math.min(draft.gi + 1, g.length)}/${g.length})` : "▶ Kontrolle starten"}</button>
  <button type="button" class="pbtn" onclick="fzStart(${vi}, 'mhd')" ${s.ex + s.soon ? "" : "disabled"}>⏳ Nur Ablaufende (${s.ex + s.soon})</button>
  <button type="button" class="pbtn" onclick="fzPrintFull(${vi})" title="Kompletter aktueller Stand des Fahrzeugs als PDF / zum Drucken">📄 Komplettliste</button>
+ <button type="button" class="pbtn" onclick="feOpen(${vi})" title="Artikel ändern, hinzufügen, verschieben oder entfernen">✏️ Liste bearbeiten</button>
  </div>
  </div>`;
- }).join("") + (tpl.length ? `<div class="ho-sub" style="grid-column: 1 / -1;">Schablonen für neue Fahrzeuge: ${tpl.map(t => esc(t.name)).join(", ")}</div>` : "");
+ }).join("") + (tpl.length ? `<div class="ho-sub" style="grid-column: 1 / -1;">Schablonen für neue Fahrzeuge: ${tpl.map((t, k) => `${esc(t.name)} <button type="button" class="mx-link" onclick="feOpen(${fzData.indexOf(t)})">✏️ bearbeiten</button>`).join(" · ")}</div>` : "");
+ fzCacheSave();
  }
  function fzSetWatch(vi, on) {
  const v = fzData[vi]; if (!v) return;
@@ -6740,7 +7035,13 @@
  planningConfigDirty = true; savePlanningLocal();
  syncPlanningToGoogleSheet(true).then(() => showToast(on ? `📧 Verfall-Mail für ${v.name} an` : `Verfall-Mail für ${v.name} aus`, "ok")).catch(() => showToast("Lokal gespeichert – online nicht erreichbar.", "warn"));
  }
- function fzStart(vi, mode) {
+ async function fzStart(vi, mode) {
+ const name = fzData && fzData[vi] ? fzData[vi].name : null;
+ if (!name) return;
+ await fzEnsureFresh();
+ fzStartNow(fzData.findIndex(x => x.name === name), mode);
+ }
+ function fzStartNow(vi, mode) {
  const v = fzData[vi]; if (!v) return;
  let groups;
  if (mode === "mhd") {
@@ -6947,6 +7248,197 @@
  fz = null;
  renderVehicles();
  }
+ // ---------- Fahrzeugliste bearbeiten (Apps Script ab 3.3) ----------
+ // Stammdaten ändern, Artikel neu einfügen, verschieben, entfernen – jede Änderung wird sofort gespeichert.
+ let fe = null;
+ function feWork(v) {
+ return v.items.map(it => ({ row: it.row, origName: it.name, name: it.name, lagerort: it.ort || "", soll: it.max, min: it.min, bemerkung: it.bem || "", mhd: it.mhd || "", bestand: it.bestand }));
+ }
+ async function feOpen(vi) {
+ const name = fzData && fzData[vi] ? fzData[vi].name : null;
+ if (!name) return;
+ const d = LS.get(FZ_DRAFT(name), null);
+ if (d && Array.isArray(d.edits) && d.edits.length) {
+ if (!confirm(`Für ${name} gibt es eine angefangene Kontrolle (${fmtDateTimeDE(d.at)}).\n\nBeim Bearbeiten der Liste ändern sich Zeilen – der Zwischenstand passt dann nicht mehr und wird verworfen.\n\nZwischenstand verwerfen und Liste bearbeiten?`)) return;
+ LS.remove(FZ_DRAFT(name));
+ }
+ let info = await getScriptInfo(false).catch(() => null);
+ if (!info || !info.json || info.version < 3.3) info = await withLoader("Prüfe das Google-Skript …", "", () => getScriptInfo(true)).catch(() => null);
+ if (!info || !info.json || info.version < 3.3) {
+ alert(`Zum Bearbeiten der Fahrzeuglisten braucht das Google-Skript Version 3.3${info && info.version ? ` (läuft: ${info.version})` : ""}.\n\nNeue Code.gs in Apps Script einfügen → Speichern → Bereitstellen → Bereitstellungen verwalten → Stift → „Neue Version“ → Bereitstellen.`);
+ return;
+ }
+ // immer mit frischen Zeilennummern arbeiten
+ await fzEnsureFresh();
+ if (Date.now() - fzLoadedAt > 60000) {
+ try {
+ const fresh = await withLoader("Lade die aktuelle Liste …", name, () => loadVehiclesFast([{ name }]));
+ const k = fzData.findIndex(x => x.name === name); if (k >= 0) fzData[k] = fresh[0];
+ } catch (e) { alert("Liste konnte nicht geladen werden: " + e.message); return; }
+ }
+ const v = fzData.find(x => x.name === name); if (!v) return;
+ fe = { name, v, list: feWork(v), sel: null, edit: null };
+ document.getElementById("fe-search").value = "";
+ document.getElementById("fe-title").textContent = `✏️ ${name} – Liste bearbeiten`;
+ document.getElementById("fe-overlay").style.display = "flex";
+ document.body.style.overflow = "hidden";
+ feRender();
+ }
+ function feClose() {
+ document.getElementById("fe-overlay").style.display = "none";
+ document.body.style.overflow = "";
+ fe = null;
+ renderVehicles();
+ }
+ function feOrte() { const o = []; fe.list.forEach(x => { const t = String(x.lagerort || "").trim(); if (t && !o.includes(t)) o.push(t); }); return o; }
+ function feRender() {
+ if (!fe) return;
+ const body = document.getElementById("fe-body");
+ const q = normName(document.getElementById("fe-search").value);
+ let html = "";
+ if (fe.sel && fe.edit) {
+ const e = fe.edit, i = fe.list.indexOf(fe.sel);
+ html = `<div class="zw-card">
+ <div class="mx-name">✏️ ${esc(fe.sel.name)}</div>
+ <div class="mx-sub">Pos ${i + 1} · Zeile ${fe.sel.row} in „${esc(fe.name)}“ · Ist ${fzNum(fe.sel.bestand)}${fe.sel.mhd ? ` · MHD ${fmtDateDE(fe.sel.mhd)}` : ""}</div>
+ <div class="mgr-newform" style="margin-top:8px;">
+ <div class="full"><label for="fe-e-name">Bezeichnung *</label><input type="text" id="fe-e-name" value="${esc(e.name)}" oninput="fe.edit.name = this.value"></div>
+ <div class="full"><label>Fach</label><input type="text" list="fe-orte" value="${esc(e.lagerort)}" oninput="fe.edit.lagerort = this.value"><datalist id="fe-orte">${feOrte().map(o => `<option value="${esc(o)}">`).join("")}</datalist></div>
+ <div><label>Soll (Max)</label><input type="number" inputmode="numeric" min="0" value="${esc(String(e.soll ?? ""))}" oninput="fe.edit.soll = this.value"></div>
+ <div><label>Min</label><input type="number" inputmode="numeric" min="0" value="${esc(String(e.min ?? ""))}" oninput="fe.edit.min = this.value"></div>
+ <div class="full"><label>Bemerkung</label><input type="text" value="${esc(e.bemerkung)}" oninput="fe.edit.bemerkung = this.value"></div>
+ </div>
+ <div class="ho-sub">Menge und MHD trägt man wie gewohnt bei der Kontrolle ein.</div>
+ <div class="zw-tools" style="justify-content: space-between;">
+ <span style="display:flex; gap:6px; flex-wrap:wrap;">
+ <button type="button" class="pbtn pbtn-sm" style="color: var(--danger);" onclick="feDelete(fe.sel)">🗑️ Entfernen</button>
+ <button type="button" class="pbtn pbtn-sm" onclick="feMove(fe.sel)">↕️ Position</button>
+ </span>
+ <span style="display:flex; gap:6px;">
+ <button type="button" class="pbtn" onclick="fe.sel = null; fe.edit = null; feRender()">Abbrechen</button>
+ <button type="button" class="pbtn pbtn-primary" onclick="feSaveEdit()">💾 Speichern</button>
+ </span>
+ </div>
+ </div>`;
+ body.innerHTML = html;
+ setTimeout(() => { const n = document.getElementById("fe-e-name"); if (n && document.activeElement === document.body) n.focus(); }, 30);
+ return;
+ }
+ const hits = q ? fe.list.filter(x => normName(x.name).includes(q) || normName(x.lagerort).includes(q)) : fe.list;
+ if (q) {
+ html += hits.length ? hits.map(x => feRow(x)).join("") : `<div class="empty-state">Kein Artikel gefunden.</div>`;
+ html += `<button type="button" class="zw-new-btn" onclick="feNew(document.getElementById('fe-search').value.trim(), '')">➕ „${esc(document.getElementById("fe-search").value.trim())}“ neu in ${esc(fe.name)} aufnehmen</button>`;
+ } else {
+ html += `<button type="button" class="zw-new-btn" onclick="feNew('', '')">➕ Neuen Artikel aufnehmen</button>`;
+ let cur = null;
+ fe.list.forEach(x => {
+ const o = String(x.lagerort || "").trim() || "ohne Fach";
+ if (o !== cur) {
+ cur = o;
+ const n = fe.list.filter(y => (String(y.lagerort || "").trim() || "ohne Fach") === o).length;
+ html += `<div class="zw-ort fe-ort"><span>${esc(o)} <span>(${n})</span></span><button type="button" class="mx-link" onclick="feNew('', ${esc(JSON.stringify(o === "ohne Fach" ? "" : o))})">➕ hier</button></div>`;
+ }
+ html += feRow(x);
+ });
+ }
+ body.innerHTML = html;
+ }
+ function feRow(x) {
+ const i = fe.list.indexOf(x);
+ return `<button type="button" class="zw-row" onclick="fePick(${i})"><span><strong>${esc(x.name)}</strong><br><span class="mx-sub">${esc(x.lagerort || "")}${x.bemerkung ? ` · ${esc(x.bemerkung)}` : ""}</span></span>
+ <span class="zw-tag">Soll ${fzNum(x.soll)}${x.min !== "" && x.min !== undefined && fzNum(x.min) ? ` · Min ${fzNum(x.min)}` : ""} ✏️</span></button>`;
+ }
+ function fePick(i) {
+ const x = fe.list[i]; if (!x) return;
+ fe.sel = x;
+ fe.edit = { name: x.name, lagerort: x.lagerort, soll: x.soll, min: x.min, bemerkung: x.bemerkung };
+ feRender();
+ document.getElementById("fe-body").scrollTop = 0;
+ }
+ // Schickt die gewünschte Liste an Google; die Antwort enthält den neuen Stand des Fahrzeugs.
+ async function fePersist(list, deleted, msg) {
+ const payload = {
+ action: "EDIT_VEHICLE", sheet: fe.name,
+ items: list.map(x => ({ row: x.row || null, orig: x.origName || "", name: String(x.name || "").trim(), min: x.min === "" || x.min === undefined ? "" : fzNum(x.min), max: fzNum(x.soll), ort: String(x.lagerort || "").trim(), bem: String(x.bemerkung || "").trim(), mhd: x.mhd || "", bestand: x.bestand === "" || x.bestand === undefined ? "" : fzNum(x.bestand) })),
+ deleted: deleted.map(x => ({ row: x.row, orig: x.origName }))
+ };
+ let res;
+ try {
+ res = await withLoader("Speichere in Google Sheets …", `${fe.name}: ${msg.replace(/<[^>]+>/g, "")}`, () => postToScript(payload), false);
+ } catch (e) {
+ alert("Speichern fehlgeschlagen.\n\n" + e.message);
+ if (/inzwischen|geändert/i.test(e.message)) await feReloadOne();
+ feRender();
+ return false;
+ }
+ if (res && res.vehicle) {
+ const k = fzData.findIndex(x => x.name === fe.name);
+ if (k >= 0) fzData[k] = res.vehicle;
+ fe.v = res.vehicle; fe.list = feWork(res.vehicle);
+ fzCacheSave();
+ }
+ fe.sel = null; fe.edit = null;
+ feRender();
+ showToast(msg, "ok", 5000);
+ return true;
+ }
+ async function feReloadOne() {
+ try {
+ const fresh = await withLoader("Lade die aktuelle Liste …", fe.name, () => loadVehiclesFast([{ name: fe.name }]));
+ const k = fzData.findIndex(x => x.name === fe.name); if (k >= 0) fzData[k] = fresh[0];
+ fe.v = fresh[0]; fe.list = feWork(fresh[0]); fe.sel = null; fe.edit = null;
+ } catch (_) {}
+ }
+ function feSaveEdit() {
+ const x = fe.sel, e = fe.edit; if (!x || !e) return;
+ const name = String(e.name || "").trim();
+ if (!name) { alert("Bitte eine Bezeichnung eintragen."); return; }
+ const list = fe.list.map(y => y === x ? Object.assign({}, y, { name, lagerort: String(e.lagerort || "").trim(), soll: e.soll, min: e.min, bemerkung: String(e.bemerkung || "").trim() }) : y);
+ fePersist(list, [], `✏️ „${esc(name)}“ gespeichert`);
+ }
+ function feDelete(x) {
+ if (!x) return;
+ if (fe.list.length <= 1) { alert("Der letzte Artikel kann nicht entfernt werden."); return; }
+ if (!confirm(`„${x.name}“ aus ${fe.name} entfernen?\n\nDie Zeile wird in Google geleert (Formeln bleiben stehen) und ans Ende der Liste gestellt.`)) return;
+ fePersist(fe.list.filter(y => y !== x), x.row ? [x] : [], `🗑️ „${esc(x.name)}“ entfernt`);
+ }
+ // Wird ein Artikel mitten zwischen Artikel eines anderen Fachs geschoben, das Fach gleich mit anbieten
+ function feFachFix(list, x) {
+ const i = list.indexOf(x), a = list[i - 1], b = list[i + 1];
+ const fa = a ? String(a.lagerort || "").trim() : null, fb = b ? String(b.lagerort || "").trim() : null;
+ const target = (fa !== null && fb !== null && fa === fb) ? fa : (fa === null ? fb : fb === null ? fa : null);
+ if (target && target !== String(x.lagerort || "").trim() && confirm(`„${x.name}“ steht jetzt in „${target}“.\n\nFach auch auf „${target}“ ändern?\n(Abbrechen = Fach „${x.lagerort || "ohne Fach"}“ behalten)`)) {
+ list[i] = Object.assign({}, x, { lagerort: target });
+ return ` · Fach: ${target}`;
+ }
+ return "";
+ }
+ function feMove(x) {
+ openManagerFor({
+ items: fe.list, ctx: "fz", mode: "move", modes: ["move", "swap"], current: x || null,
+ title: `↕️ ${fe.name} – Reihenfolge`,
+ onDelete: y => feDelete(y),
+ onCommit: (list, info) => {
+ let extra = "";
+ if (info.kind === "move") extra = feFachFix(list, info.item);
+ fePersist(list, [], info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“ → Pos ${info.to + 1}${esc(extra)}`);
+ }
+ });
+ }
+ function feNew(name, ort) {
+ openManagerFor({
+ items: fe.list, ctx: "fz", mode: "new", modes: ["new"], current: null,
+ title: `➕ Neu in ${fe.name} – wo kommt der Artikel hin?`,
+ draft: { name: name || "", lagerort: ort || "" },
+ onCommit: (list, info) => {
+ const d = info.draft;
+ const x = { row: null, origName: "", name: d.name, lagerort: (d.lagerort || "").trim(), soll: d.soll, min: d.min, bemerkung: (d.bemerkung || "").trim(), mhd: d.mhd || "", bestand: d.bestand };
+ list[list.indexOf(NEW_MARK)] = x;
+ fePersist(list, [], `➕ „${esc(x.name)}“ in ${esc(fe.name)} aufgenommen (Pos ${info.at + 1})`);
+ }
+ });
+ }
+
  // ---------- neues Fahrzeug aus Schablone ----------
  function fzNewOpen() {
  const box = document.getElementById("fz-new");
@@ -7258,7 +7750,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.09-8";
+ const APP_VERSION = "2026.11.16-1";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
