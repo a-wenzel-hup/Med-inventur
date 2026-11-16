@@ -6889,17 +6889,18 @@
  }
  return { name, template: mark === "SCHABLONE", hasMhd: c.mhd !== undefined, warnDays: warn, items };
  }
+ // Fahrzeuge immer über das Google-Skript lesen: Googles Direktabfrage (gviz) verwirft in Zahlenspalten
+ // die Überschriften („Pos“, „Max“, „Bestand“) – damit ist sie für die Fahrzeug-Reiter unzuverlässig.
+ // Schnell bleibt es trotzdem: der gespeicherte Stand erscheint sofort, das Skript aktualisiert im Hintergrund.
  async function loadVehiclesFast(list) {
- const sheetId = getSheetId();
- if (!sheetId) throw new Error("Kein Google-Sheets-Link eingestellt.");
- const res = await Promise.all(list.map(async x => {
- const r = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(x.name)}&_=${Date.now()}`);
- if (!r.ok) throw new Error("HTTP " + r.status);
- const v = fzParseCsv(x.name, await r.text());
- if (!v) throw new Error("„" + x.name + "“ ist nicht mehr markiert");
- return v;
- }));
- return res;
+ const all = await loadVehiclesFull();
+ fzRememberList(all);
+ if (list && list.length === 1) {
+ const one = all.filter(v => v.name === list[0].name);
+ if (!one.length) throw new Error(`„${list[0].name}“ wurde in Google nicht mehr als Fahrzeug gefunden – steht in Zelle A1 noch FAHRZEUG bzw. SCHABLONE?`);
+ return one;
+ }
+ return all;
  }
  async function loadVehiclesFull() {
  let info = await getScriptInfo(false).catch(() => null);
@@ -6927,10 +6928,9 @@
  }
  function fzRefresh() {
  if (fzRefreshing) return fzRefreshing;
- const known = fzKnownList();
- if (!known.length || !getSheetId()) return Promise.resolve(false);
+ if (!getApiUrl()) return Promise.resolve(false);
  fzRefreshFailed = false;
- fzRefreshing = loadVehiclesFast(known).then(data => {
+ fzRefreshing = loadVehiclesFast(null).then(data => {
  fzData = data; fzLoadedAt = Date.now(); fzCacheSave();
  return true;
  }).catch(() => { fzRefreshFailed = true; return false; }).finally(() => {
@@ -6954,17 +6954,14 @@
  async function loadVehicles(force) {
  if (!force && fzData && Date.now() - fzLoadedAt < 120000) { renderVehicles(); fzStatus(); return; }
  if (!force && !fzData) { const c = LS.get(KEY_FZCACHE, null); if (c && Array.isArray(c.data) && c.data.length) fzData = c.data; }
- if (!force && fzData && fzKnownList().length) {
+ if (!force && fzData) {
  renderVehicles(); // sofort zeigen, was da ist …
  fzRefresh(); // … und im Hintergrund aktualisieren
  return;
  }
  const known = fzKnownList();
  try {
- fzData = await withLoader("Lade die Fahrzeuge …", force || !known.length ? "suche alle markierten Reiter (Google-Skript)" : known.filter(x => !x.template).map(x => x.name).join(", "), async () => {
- if (!force && known.length) {
- try { return await loadVehiclesFast(known); } catch (_) { /* Liste veraltet -> einmal komplett suchen */ }
- }
+ fzData = await withLoader("Lade die Fahrzeuge …", known.length ? known.filter(x => !x.template).map(x => x.name).join(", ") : "suche alle markierten Reiter (Google-Skript)", async () => {
  const full = await loadVehiclesFull();
  fzRememberList(full);
  return full;
@@ -7750,7 +7747,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.16-1";
+ const APP_VERSION = "2026.11.16-2";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
