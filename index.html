@@ -1323,6 +1323,8 @@
  .fz-mvbtns { display: flex; gap: 6px; flex-wrap: wrap; }
  .fh-row { align-items: center; }
  .fh-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+ .fz-ren { border: none; background: transparent; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 6px; opacity: .55; font-family: inherit; }
+ .fz-ren:hover { opacity: 1; background: rgba(37, 99, 235, 0.08); }
 </style>
 </head>
 <body>
@@ -7223,7 +7225,7 @@
  const draft = fzDraftFor(v.name);
  const vi = fzData.indexOf(v);
  return `<div class="fz-card">
- <div class="fz-head"><strong>🚑 ${esc(v.name)}</strong>
+ <div class="fz-head"><span><strong>🚑 ${esc(v.name)}</strong> <button type="button" class="fz-ren" onclick="fzRename(${vi})" title="Fahrzeug umbenennen" aria-label="umbenennen">✏️</button></span>
  <label class="fz-watch" title="Ablaufende Artikel dieses Fahrzeugs in der Verfalls-Mail melden"><input type="checkbox" ${fzWatched(v.name) ? "checked" : ""} onchange="fzSetWatch(${vi}, this.checked)"> Verfall-Mail</label></div>
  <div class="mx-sub">${v.items.length} Artikel · ${g.length} Fächer${last ? ` · zuletzt kontrolliert ${fmtDateDE(String(last.at).slice(0, 10))}${last.by ? ` (${esc(last.by)})` : ""}` : " · noch nicht im Terminal kontrolliert"}</div>
  <div class="fz-badges">
@@ -7242,7 +7244,7 @@
  <button type="button" class="pbtn" onclick="fhOpen(${vi})" title="Frühere Kontrollen ansehen und als PDF ausgeben">📚 Verlauf</button>
  </div>
  </div>`;
- }).join("") + (tpl.length ? `<div class="ho-sub" style="grid-column: 1 / -1;">Schablonen für neue Fahrzeuge: ${tpl.map((t, k) => `${esc(t.name)} <button type="button" class="mx-link" onclick="feOpen(${fzData.indexOf(t)})">✏️ bearbeiten</button>`).join(" · ")}</div>` : "");
+ }).join("") + (tpl.length ? `<div class="ho-sub" style="grid-column: 1 / -1;">Schablonen für neue Fahrzeuge: ${tpl.map((t, k) => `${esc(t.name)} <button type="button" class="mx-link" onclick="feOpen(${fzData.indexOf(t)})">✏️ bearbeiten</button> <button type="button" class="mx-link" onclick="fzRename(${fzData.indexOf(t)})">umbenennen</button>`).join(" · ")}</div>` : "");
  renderFzExp();
  fzCacheSave();
  }
@@ -7961,6 +7963,41 @@
  : `<option value="">– keine Schablone gefunden –</option>`;
  document.getElementById("fz-new-hint").innerHTML = tpl.length ? "" : `Lege in Google einen Reiter an, z. B. <strong>„RTW-Reserve“</strong> oder <strong>„NEF-Reserve“</strong> (Kopie von RTW 808 mit der Reserve-Bestückung), und trage in <strong>Zelle A1</strong> das Wort <strong>SCHABLONE</strong> ein. Danach „↻ Neu laden“ – dann erscheint sie hier.`;
  }
+ // ---------- Fahrzeug umbenennen (Google-Skript ab 3.5) ----------
+ async function fzRename(vi) {
+ const v = fzData && fzData[vi]; if (!v) return;
+ const from = v.name;
+ if (fz && fz.v.name === from) { alert("Bitte erst die laufende Kontrolle schließen."); return; }
+ let to = prompt(`Neuer Name für „${from}“:\n(z. B. „RTW 809“ – wird auch als Reitername in Google verwendet)`, from);
+ if (to === null) return;
+ to = to.trim().replace(/\s+/g, " ");
+ if (!to || to === from) return;
+ if (to.length > 60 || /[\[\]\*\?\/\\:']/.test(to)) { alert("Bitte ohne die Zeichen [ ] * ? / \\ : ' und höchstens 60 Zeichen."); return; }
+ if (fzData.some(x => x !== v && normName(x.name) === normName(to))) { alert(`Es gibt schon ein Fahrzeug „${to}“.`); return; }
+ let info = await getScriptInfo(false).catch(() => null);
+ if (!info || !info.json || info.version < 3.5) info = await withLoader("Prüfe das Google-Skript …", "", () => getScriptInfo(true)).catch(() => null);
+ if (!info || !info.json || info.version < 3.5) { alert(`Zum Umbenennen braucht das Google-Skript Version 3.5${info && info.version ? ` (läuft: ${info.version})` : ""}.\n\nNeue Code.gs in Apps Script einfügen → Speichern → Bereitstellen → Bereitstellungen verwalten → Stift → „Neue Version“ → Bereitstellen.`); return; }
+ // Zwischenstand vorher sichern, damit er mitwandert
+ if (LS.get(FZ_DRAFT(from), null)) { clearTimeout(fzCloudTimers[from]); }
+ try {
+ await withLoader("Benenne um …", `${from} → ${to}`, () => postToScript({ action: "RENAME_VEHICLE", sheet: from, newName: to }), false);
+ } catch (e) { alert("Umbenennen fehlgeschlagen – nichts geändert.\n\n" + e.message); return; }
+ // auf diesem Gerät alles mitziehen
+ v.name = to;
+ const d = LS.get(FZ_DRAFT(from), null);
+ if (d) { LS.set(FZ_DRAFT(to), d); LS.remove(FZ_DRAFT(from)); }
+ const pushed = LS.getRaw("rw_sassnitz_fzpushed_" + from);
+ if (pushed) { LS.setRaw("rw_sassnitz_fzpushed_" + to, pushed); LS.remove("rw_sassnitz_fzpushed_" + from); }
+ if (fzCloudDrafts[from]) { fzCloudDrafts[to] = fzCloudDrafts[from]; delete fzCloudDrafts[from]; }
+ ["fzcheck::", "fzwatch::"].forEach(k => { if (runtimeConfig[k + from] !== undefined) { runtimeConfig[k + to] = runtimeConfig[k + from]; delete runtimeConfig[k + from]; } });
+ planningConfigDirty = true; savePlanningLocal();
+ fzRememberList(fzData);
+ syncPlanningToGoogleSheet(true).catch(() => {});
+ fzCacheSave();
+ renderVehicles();
+ showToast(`✏️ „${esc(from)}“ heißt jetzt „${esc(to)}“`, "ok", 5000);
+ }
+
  async function fzCreate() {
  const tpl = document.getElementById("fz-new-tpl").value, name = document.getElementById("fz-new-name").value.trim();
  if (!tpl) { alert("Es gibt noch keine Schablone."); return; }
@@ -8261,7 +8298,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.25-1";
+ const APP_VERSION = "2026.11.26-1";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
