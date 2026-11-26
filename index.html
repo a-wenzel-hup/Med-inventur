@@ -2425,6 +2425,12 @@
  setTimeout(() => { cloudWizCheck(); }, 800); // begonnene Prüfung von einem anderen Gerät?
  renderLagerDash();
  setTimeout(() => { if (!allItems.length) stockRefresh().then(renderLagerDash); renderLagerDash(); }, 1200); // Startseite: was läuft im Lager ab
+ // Einstellungen (E-Mail-Adressen, Regeln, Personal …), Fristenplan & Historie immer frisch aus Google holen
+ Promise.allSettled([loadPlanningFromGoogleSheet(true), loadHistoryFromCloud(true)]).then(() => {
+ try { applyHoState(); } catch (_) {}
+ renderLagerDash();
+ if (activeTab === "planning") initTable();
+ });
  if (/verfall/i.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); switchTab("planning"); setTimeout(openMhdPanel, 300); }
  } else {
  errorEl.innerText = "Falsche PIN. Zugriff verweigert.";
@@ -3613,7 +3619,8 @@
  function stockSnapSave(items, warnDays) {
  try {
  const mhd = items.filter(i => i.mhd).map(i => [i.name, i.lagerort || "", i.mhd]);
- LS.set(KEY_STOCKSNAP, { at: new Date().toISOString(), warn: warnDays || 30, n: items.length, mhd });
+ const ex = items.filter(i => i.exklusiv).map(i => i.name);
+ LS.set(KEY_STOCKSNAP, { at: new Date().toISOString(), warn: warnDays || 30, n: items.length, mhd, ex });
  } catch (_) {}
  setTimeout(renderLagerDash, 0);
  }
@@ -3627,9 +3634,32 @@
  const input = document.getElementById("gsheet-url").value.trim();
  const matrix = await fetchSheetMatrix(getSheetId(), tabName, input.match(/[?&#]gid=([0-9]+)/));
  const P = parseStockMatrix(matrix, false);
- if (P.items.length) stockSnapSave(P.items, P.warnDays);
+ if (P.items.length) { stockSnapSave(P.items, P.warnDays); nameCheck.at = 0; runNameCheck(true); }
  } catch (_) {}
  stockRefreshing = false;
+ }
+ // Ist der Artikel in der Prüfliste (jetzt) als Exklusiv/Spezialartikel markiert?
+ function masterExclusiveSet() {
+ const set = new Set();
+ if (allItems.length) allItems.forEach(i => { if (i.exklusiv) set.add(normName(i.name)); });
+ else { const snap = LS.get(KEY_STOCKSNAP, null); ((snap && snap.ex) || []).forEach(n => set.add(normName(n))); }
+ return set;
+ }
+ // Wurde ein Artikel inzwischen zum Spezialartikel gemacht (z. B. in der Tabelle oder über „Stammdaten“),
+ // wird das in der letzten Bestellung nachgezogen – dann steht er in der E-Mail-Liste und die Warnung ist weg.
+ function syncOrderExclusive(o) {
+ if (!o) return false;
+ const ex = masterExclusiveSet();
+ if (!ex.size) return false;
+ let changed = 0;
+ o.items.forEach(i => { if (Number(i.qty) > 0 && !i.exklusiv && ex.has(normName(i.name))) { i.exklusiv = true; changed++; } });
+ if (changed) {
+ o.hoU = Date.now();
+ saveHistoryLocal();
+ sendOrderToCloud(o).catch(() => {});
+ if (ho && ho.order === o) setTimeout(renderHandover, 0);
+ }
+ return changed > 0;
  }
  function nextCycleInfo() {
  const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -4650,6 +4680,14 @@
  let planningConfigDirty = false;
  let lastPlanCloudLoad = 0;
  let planCloudLoadedOnce = false;
+ // ausdrücklich gelöschte Einstellungen (nur die werden in Google entfernt – alles andere wird zusammengeführt)
+ const KEY_CFGDEL = "rw_sassnitz_cfg_deleted";
+ function cfgDeleted() { return new Set(LS.get(KEY_CFGDEL, [])); }
+ function cfgMarkDeleted(k) { const d = cfgDeleted(); d.add(k); LS.set(KEY_CFGDEL, [...d]); }
+ function cfgUndelete(k) { const d = cfgDeleted(); if (d.delete(k)) LS.set(KEY_CFGDEL, [...d]); }
+ // auf diesem Gerät geänderte E-Mail-Adressen (bis zum nächsten erfolgreichen Sichern)
+ const KEY_CFGTOUCH = "rw_sassnitz_cfg_touched";
+ function cfgTouch(k) { const t = new Set(LS.get(KEY_CFGTOUCH, [])); t.add(k); LS.set(KEY_CFGTOUCH, [...t]); }
 
  function savePlanningLocal() {
  LS.set(KEY_PLAN, { state: runtimeAuditState, config: runtimeConfig, staff: runtimeStaffList, dirty: [...planningDirtyKeys], configDirty: planningConfigDirty });
@@ -4998,8 +5036,9 @@
  const bad = rows.filter(x => x.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.mail));
  if (bad.length) { alert(`⚠️ Diese E-Mail-Adresse sieht nicht richtig aus: ${bad[0].mail}`); return false; }
  runtimeStaffList = [...new Set(rows.map(x => x.name))];
- Object.keys(runtimeConfig).forEach(k => { if (k.startsWith("mail::")) delete runtimeConfig[k]; });
- rows.forEach(x => { if (x.mail) runtimeConfig["mail::" + x.name] = x.mail; });
+ const keepMail = new Set(rows.filter(x => x.mail).map(x => "mail::" + x.name));
+ Object.keys(runtimeConfig).forEach(k => { if (k.startsWith("mail::") && !keepMail.has(k)) { delete runtimeConfig[k]; cfgMarkDeleted(k); } });
+ rows.forEach(x => { if (x.mail) { runtimeConfig["mail::" + x.name] = x.mail; cfgUndelete("mail::" + x.name); cfgTouch("mail::" + x.name); } });
  runtimeConfig.erinnerung_aktiv = document.getElementById("rem_on").checked ? "ja" : "nein";
  runtimeConfig.erinnerung_tage = reminderDays().join(", ");
  runtimeConfig.erinnerung_mahnung = document.getElementById("rem_late").checked ? "ja" : "nein";
@@ -5319,8 +5358,9 @@
  }
 
  async function syncPlanningToGoogleSheet(silent) {
- // Sicherheitsnetz: Vor dem Überschreiben erst den Online-Stand holen, sonst gingen fremde Einträge verloren
- if (!planCloudLoadedOnce) {
+ // Sicherheitsnetz: Vor dem Sichern den Online-Stand holen (auch wenn der letzte Abruf schon etwas her ist),
+ // damit Änderungen anderer Geräte nicht überschrieben oder alte Einträge wiederbelebt werden
+ if (!planCloudLoadedOnce || Date.now() - lastPlanCloudLoad > 1500) {
  const ok = await loadPlanningFromGoogleSheet(true);
  if (!ok) {
  if (silent) throw new Error("Online-Plan konnte nicht geladen werden – Plan nicht überschrieben");
@@ -5345,7 +5385,9 @@
  Object.keys(orders).forEach(sh => { configToSend["order::" + sh] = JSON.stringify(orders[sh]); });
  Object.assign(configToSend, hoConfigEntries());
  try {
- const res = await postToScript({ action: "SAVE_PLANNING", cycles: cyclesPayload, config: configToSend, staff: runtimeStaffList });
+ const deleteKeys = [...cfgDeleted()].filter(k => !(k in configToSend));
+ const res = await postToScript({ action: "SAVE_PLANNING", cycles: cyclesPayload, config: configToSend, staff: runtimeStaffList, deleteKeys });
+ LS.set(KEY_CFGDEL, []); LS.set(KEY_CFGTOUCH, []);
  planningDirtyKeys.clear();
  planningConfigDirty = false;
  savePlanningLocal();
@@ -5426,6 +5468,16 @@
  if (Object.keys(cloudMap).length) { hlMap = Object.assign({}, hlMap, cloudMap); saveHlMap(); }
  if (Object.keys(cloudOrders).length) LS.set(KEY_ORDER, Object.assign(getSavedOrders(), cloudOrders));
  if (loadedStaff.length > 0) runtimeStaffList = loadedStaff;
+ } else {
+ // Dieses Gerät hat eigene, noch nicht gesicherte Änderungen: die behalten, aber alles
+ // ergänzen, was hier fehlt (z. B. E-Mail-Adressen nach einem Update / auf neuem Gerät)
+ const gone = cfgDeleted(), touched = new Set(LS.get(KEY_CFGTOUCH, []));
+ Object.keys(newCfg).forEach(k => { if (!(k in runtimeConfig) && !gone.has(k)) runtimeConfig[k] = newCfg[k]; });
+ // Adressen, die woanders gelöscht wurden und hier nicht geändert sind, auch hier entfernen
+ Object.keys(runtimeConfig).forEach(k => { if (k.startsWith("mail::") && !(k in newCfg) && !touched.has(k)) delete runtimeConfig[k]; });
+ Object.keys(cloudMap).forEach(k => { if (!(k in hlMap)) hlMap[k] = cloudMap[k]; }); saveHlMap();
+ if (Object.keys(cloudOrders).length) LS.set(KEY_ORDER, Object.assign({}, cloudOrders, getSavedOrders()));
+ if (loadedStaff.length > 0 && !runtimeStaffList.length) runtimeStaffList = loadedStaff;
  }
  } catch (e) { /* Einstellungen-Reiter optional */ }
 
@@ -6678,6 +6730,7 @@
  return `<button type="button" class="mgr-mini excl-btn" data-o="${esc(String(orderId))}" data-n="${esc(name)}" onclick="markExclusive(this.dataset.o, this.dataset.n)">⭐ Zum Spezialartikel machen</button>`;
  }
  function renderCrossCheck(o, m) {
+ syncOrderExclusive(o);
  const pairs = sheetMapPairs; // braucht Apps Script ab 2.4 (liest eure Formeln)
  const inFile = name => !m || m.articles.some(a => normName(a.name) === normName(name) || hlNorm(a.name) === hlNorm(name));
  const issues = [];
@@ -6722,6 +6775,7 @@
  if (hlSet) linkedHl.filter(n => !hlSet.has(hlNorm(n))).forEach(n =>
  issues.push(`<strong>${esc(n)}</strong> (eure Bestellliste) steht nicht mehr in der Hauptlager-Datei „${esc(hl.file)}“ – Name geändert?`));
  const last = orderHistory[0];
+ syncOrderExclusive(last);
  if (last && sheetMapPairs) {
  const linked = new Set(sheetMapPairs.map(p => normName(p.name)));
  last.items.filter(i => Number(i.qty) > 0 && !i.exklusiv && !linked.has(normName(i.name))).forEach(i =>
@@ -8250,7 +8304,7 @@
  const pushed = LS.getRaw("rw_sassnitz_fzpushed_" + from);
  if (pushed) { LS.setRaw("rw_sassnitz_fzpushed_" + to, pushed); LS.remove("rw_sassnitz_fzpushed_" + from); }
  if (fzCloudDrafts[from]) { fzCloudDrafts[to] = fzCloudDrafts[from]; delete fzCloudDrafts[from]; }
- ["fzcheck::", "fzwatch::"].forEach(k => { if (runtimeConfig[k + from] !== undefined) { runtimeConfig[k + to] = runtimeConfig[k + from]; delete runtimeConfig[k + from]; } });
+ ["fzcheck::", "fzwatch::"].forEach(k => { if (runtimeConfig[k + from] !== undefined) { runtimeConfig[k + to] = runtimeConfig[k + from]; delete runtimeConfig[k + from]; cfgMarkDeleted(k + from); } });
  planningConfigDirty = true; savePlanningLocal();
  fzRememberList(fzData);
  syncPlanningToGoogleSheet(true).catch(() => {});
@@ -8559,7 +8613,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.26-3";
+ const APP_VERSION = "2026.11.27-2";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
@@ -8648,7 +8702,13 @@
  setTimeout(() => checkForUpdate(true), 4000);
  setInterval(() => checkForUpdate(false), 30 * 60000);
  document.addEventListener("visibilitychange", () => {
- if (document.visibilityState === "visible") { checkForUpdate(false); if (!isLocked()) cloudWizCheck(); }
+ if (document.visibilityState === "visible") {
+ checkForUpdate(false);
+ if (!isLocked()) {
+ cloudWizCheck();
+ if (Date.now() - lastPlanCloudLoad > 300000 && !planningConfigDirty) loadPlanningFromGoogleSheet(true).catch(() => {}); // nach längerer Pause auffrischen
+ }
+ }
  else { try { saveDraftNow(); cloudWizPush(true); if (fz) { fzWriteDraft(); fzCloudPushNow(); } } catch (_) {} } // Handy weggelegt -> Stand nach Google
  });
 
