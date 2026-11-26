@@ -1297,6 +1297,32 @@
  .fe-ort { display: flex; justify-content: space-between; align-items: center; }
  .fz-spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: fzspin 0.8s linear infinite; vertical-align: -1px; margin-right: 4px; }
  @keyframes fzspin { to { transform: rotate(360deg); } }
+ /* Fahrzeuge: Verfalls-Kacheln, Zwischenstand, Verschieben, Verlauf */
+ .fz-exp { margin: 0 0 12px; }
+ .fz-exp:empty { display: none; }
+ .fz-exp-title { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px 2px; }
+ .fz-exp-row-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+ @media (max-width: 640px) { .fz-exp-row-wrap { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } .fz-exp-tile { min-width: 78%; scroll-snap-align: start; } }
+ .fz-exp-tile { text-align: left; font-family: inherit; border: 1px solid var(--border); border-left: 5px solid #16a34a; border-radius: 10px; background: var(--card-bg, #fff); color: var(--text-main, inherit); padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+ .fz-exp-tile.orange { border-left-color: #ea580c; } .fz-exp-tile.red { border-left-color: #dc2626; }
+ .fz-exp-tile:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+ .fz-exp-h { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; font-size: 13px; margin-bottom: 2px; }
+ .fz-exp-n { font-size: 11px; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+ .fz-exp-tile.red .fz-exp-n { color: #dc2626; } .fz-exp-tile.orange .fz-exp-n { color: #ea580c; }
+ .fz-exp-item { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.35; }
+ .fz-exp-item .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+ .fz-exp-item .d { white-space: nowrap; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+ .fz-exp-item.ex .d { color: #dc2626; font-weight: 700; }
+ .fz-exp-more { font-size: 11px; font-weight: 700; color: var(--primary); }
+ .fz-draft { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(234, 88, 12, 0.08); border: 1px solid rgba(234, 88, 12, 0.35); border-radius: 8px; padding: 7px 9px; margin: 8px 0 2px; font-size: 12.5px; }
+ .fz-draft-btns { display: flex; gap: 6px; }
+ .fz-mv { border: 1px solid var(--border); background: transparent; border-radius: 6px; width: 28px; height: 24px; margin-right: 6px; cursor: pointer; font-size: 13px; color: var(--primary); vertical-align: 1px; font-family: inherit; }
+ .fz-mv:hover { background: rgba(37, 99, 235, 0.08); }
+ .fz-mvbox { margin: 8px 0 2px; padding: 8px; border: 1px dashed var(--primary); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-weight: 400; }
+ .fz-mvbox select { height: 36px !important; text-align: left !important; }
+ .fz-mvbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+ .fh-row { align-items: center; }
+ .fh-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
 </style>
 </head>
 <body>
@@ -1352,7 +1378,7 @@
  <span id="draft-text">📝 Ungespeicherter Zwischenstand vorhanden</span>
  <span style="display: flex; gap: 6px;">
  <button type="button" class="btn-action" onclick="discardDraft()">🗑️ Verwerfen</button>
- <button type="button" class="btn-action btn-sync" onclick="restoreDraft()">▶ Fortsetzen</button>
+ <button type="button" class="btn-action btn-sync" id="draft-resume" onclick="restoreDraft()">▶ Fortsetzen</button>
  </span>
  </div>
 
@@ -1627,6 +1653,7 @@
  </div>
  <div class="ho-sub" id="fz-new-hint" style="margin-top: 6px;"></div>
  </div>
+ <div id="fz-exp" class="fz-exp"></div>
  <div id="fz-list" class="fz-grid"><div class="empty-state">Fahrzeuge werden geladen …</div></div>
  </div>
  </div>
@@ -2011,6 +2038,16 @@
  <div class="mx-foot fz-foot" id="fz-foot"></div>
  </div>
 </div>
+<div id="fh-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) fhClose()">
+ <div class="sheet mx-sheet" role="dialog" aria-label="Verlauf der Fahrzeugkontrollen">
+ <div class="sheet-head">
+ <strong id="fh-title">📚 Verlauf</strong>
+ <button type="button" class="sheet-close" onclick="fhClose()" aria-label="Schließen">✕</button>
+ </div>
+ <div class="mx-body" id="fh-body"></div>
+ <div class="mx-foot" id="fh-foot"></div>
+ </div>
+</div>
 <div id="fe-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) feClose()">
  <div class="sheet mx-sheet" role="dialog" aria-label="Fahrzeugliste bearbeiten">
  <div class="sheet-head">
@@ -2332,6 +2369,7 @@
  return sha256Fallback(str);
  }
 
+ function isLocked() { return document.getElementById("app-main-content").style.display !== "block"; }
  async function verifyPin() {
  const inputEl = document.getElementById("input-pin");
  const errorEl = document.getElementById("pin-error-msg");
@@ -2345,6 +2383,7 @@
  initTable();
  setTimeout(() => runNameCheck(false), 1500); // Hintergrund-Prüfung (roter Punkt)
  setTimeout(() => { try { fzPrefetch(); } catch (_) {} }, 2500); // Fahrzeuge schon mal im Hintergrund laden
+ setTimeout(() => { cloudWizCheck(); }, 800); // begonnene Prüfung von einem anderen Gerät?
  if (/verfall/i.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); switchTab("planning"); setTimeout(openMhdPanel, 300); }
  } else {
  errorEl.innerText = "Falsche PIN. Zugriff verweigert.";
@@ -2425,12 +2464,14 @@
  let deletedOffsets = []; // gelöschte Artikel (Abstand zur Überschrift beim Laden)
  let layoutDirty = false; // Reihenfolge / neue / gelöschte Artikel noch nicht in Google Sheets
  let itemsDirty = false; // Werte geändert, noch nicht gesichert
+ let wizTouched = false; // wurde in der Prüfung wirklich etwas gemacht (weitergeblättert/eingetragen)? Nur dann gibt es einen Zwischenstand
 
  function hasCol(key) { return detectedCols.has(key) && colMap[key] !== undefined; }
 
  function markUnsynced() {
  itemsDirty = true;
  draftSuppressed = false;
+ if (!mhdTempSession) wizTouched = true;
  const b = document.getElementById("btn-sync-top");
  if (b) b.classList.add("needs-sync");
  scheduleDraftSave();
@@ -2443,6 +2484,12 @@
 
  function goToStartMenu() {
  saveStepInputs();
+ if (allItems.length && !mhdTempSession && !draftIsReal()) {
+ // nur geladen, nichts gemacht -> nichts merken, beim nächsten Mal frisch laden
+ allItems = []; currentFilteredList = []; currentFilteredIndex = 0; rawMatrix = [];
+ loadedItemRows = []; deletedOffsets = []; layoutDirty = false; markSynced(); clearDraft();
+ } else if (draftIsReal()) { saveDraftNow(); cloudWizPush(true); }
+ setTimeout(() => cloudWizCheck(), 50);
  document.getElementById("screen-wizard").style.display = "none";
  document.getElementById("screen-export").style.display = "none";
  document.getElementById("screen-upload").style.display = "block";
@@ -2680,6 +2727,9 @@
  const tabName = document.getElementById("gsheet-tab-name").value.trim() || "Prüfung Verfallsdatum";
  if (!input) { alert("Bitte geben Sie einen Google Sheets Link ein."); return; }
  if (!confirmDiscardUnsaved()) return;
+ const other = cloudWizOffer(LS.get(KEY_DRAFT, null));
+ if (other && !confirm(`Es gibt eine begonnene Prüfung von „${other.device}“ (${fmtDateTimeDE(other.at)}, ${other.info}).\n\nTrotzdem neu anfangen? Die begonnene Prüfung wird dann verworfen.\n\n(Abbrechen = zurück, dort „▶ Hier fortsetzen“ wählen)`)) return;
+ if (other) { cloudWizDelete(); }
  LS.setRaw("saved_gsheet_url", input);
  LS.setRaw("saved_gsheet_tab", tabName);
  const sheetId = getSheetId();
@@ -2785,7 +2835,7 @@
  }
 
  function confirmDiscardUnsaved() {
- if (allItems.length && (itemsDirty || layoutDirty)) {
+ if (allItems.length && draftIsReal() && (itemsDirty || layoutDirty)) {
  return confirm("Es gibt ungesicherte Änderungen an der aktuellen Prüfung (z. B. Verschiebungen oder neue Artikel). Trotzdem neu laden und verwerfen?");
  }
  return true;
@@ -2900,6 +2950,7 @@
  detectedCols = detected;
  headerRowIdx = hdr;
  draftSuppressed = false;
+ wizTouched = false;
  loadedItemRows = itemRows;
  deletedOffsets = [];
  layoutDirty = false;
@@ -3109,6 +3160,7 @@
 
  function nextStep() {
  saveStepInputs();
+ wizTouched = true;
  if (currentFilteredIndex < currentFilteredList.length - 1) {
  currentFilteredIndex++;
  renderStep();
@@ -3127,6 +3179,7 @@
 
  function jumpToFiltered(idx) {
  saveStepInputs();
+ if (idx !== currentFilteredIndex) wizTouched = true;
  currentFilteredIndex = idx;
  renderStep();
  }
@@ -3336,23 +3389,31 @@
  clearTimeout(draftTimer);
  draftTimer = setTimeout(saveDraftNow, 400);
  }
+ function draftIsReal() { return allItems.length && !mhdTempSession && (wizTouched || layoutDirty); }
  function saveDraftNow() {
  if (!allItems.length || draftSuppressed) return;
+ if (!draftIsReal()) { LS.remove(KEY_DRAFT); return; } // nur geladen, nichts gemacht -> kein Zwischenstand
  const ok = LS.set(KEY_DRAFT, {
  ts: new Date().toISOString(),
  sheetName: activeSheetName, headerRowIdx, colMap, detected: [...detectedCols],
  loadedItemRows, deletedOffsets, layoutDirty, itemsDirty,
  rawMatrix, items: allItems, filter: activeFilter, mhdWarnDays,
  currentName: currentFilteredList[currentFilteredIndex] ? currentFilteredList[currentFilteredIndex].name : null,
- index: currentFilteredIndex
+ index: currentFilteredIndex, touched: true
  });
  if (!ok) LS.set(KEY_DRAFT, null);
+ cloudWizSchedule();
  }
  function clearDraft() { clearTimeout(draftTimer); LS.remove(KEY_DRAFT); }
  function updateDraftBox() {
  const d = LS.get(KEY_DRAFT, null);
  const box = document.getElementById("draft-box");
- if (allItems.length) {
+ const cloud = cloudWizOffer(d);
+ document.getElementById("draft-resume").textContent = cloud ? "▶ Hier fortsetzen" : "▶ Fortsetzen";
+ if (cloud) {
+ box.style.display = "flex";
+ document.getElementById("draft-text").innerHTML = `📲 <strong>Begonnene Prüfung von „${esc(cloud.device || "anderes Gerät")}“</strong> – ${fmtDateTimeDE(cloud.at)}${cloud.info ? ` · ${esc(cloud.info)}` : ""}.<br><span class="ho-sub">Hier weitermachen (z. B. am PC fertig machen und abschicken) oder verwerfen?</span>`;
+ } else if (allItems.length && draftIsReal()) {
  // Prüfung läuft gerade (nur kurz ins Menü gegangen)
  const cur = currentFilteredList[currentFilteredIndex];
  const ordered = allItems.filter(i => Number(i.bestellmenge) > 0).length;
@@ -3364,6 +3425,8 @@
  } else box.style.display = "none";
  }
  function restoreDraft() {
+ const cloud = cloudWizOffer(LS.get(KEY_DRAFT, null));
+ if (cloud) { resumeCloudWiz(cloud); return; }
  if (allItems.length) { returnToWizardFromUpload(); return; }
  const d = LS.get(KEY_DRAFT, null);
  if (!d) return;
@@ -3383,25 +3446,174 @@
  updateFilterCounts();
  rebuildFilteredList(null, d.index || 0);
  if (d.itemsDirty || d.layoutDirty) markUnsynced(); else markSynced();
+ wizTouched = true;
  document.getElementById("draft-box").style.display = "none";
  startWizard();
  showToast("▶ Zwischenstand wiederhergestellt", "ok");
  }
  function discardDraft() {
- if (allItems.length) {
+ const cloud = cloudWizOffer(LS.get(KEY_DRAFT, null));
+ if (cloud) {
+ if (!confirm(`Die begonnene Prüfung von „${cloud.device || "anderem Gerät"}“ (${fmtDateTimeDE(cloud.at)}) wirklich verwerfen?\n\nSie verschwindet dann auf allen Geräten.`)) return;
+ cloudWizDelete(); cloudWiz = null; updateDraftBox();
+ showToast("🗑️ Begonnene Prüfung verworfen", "ok");
+ return;
+ }
+ if (allItems.length && draftIsReal()) {
  const unsaved = itemsDirty || layoutDirty;
  if (!confirm(`Begonnene Prüfung wirklich verwerfen?${unsaved ? "\n\nAchtung: Es gibt Änderungen, die noch NICHT in Google Sheets gesichert sind – die gehen verloren." : ""}\n\nDanach kannst du die Tabelle neu abrufen.`)) return;
  allItems = []; currentFilteredList = []; currentFilteredIndex = 0; rawMatrix = [];
  loadedItemRows = []; deletedOffsets = []; layoutDirty = false;
  markSynced();
+ wizTouched = false;
  clearDraft();
+ cloudWizDelete();
  updateDraftBox();
  showToast("🗑️ Begonnene Prüfung verworfen", "ok");
  return;
  }
  if (!confirm("Gespeicherten Zwischenstand wirklich verwerfen?")) return;
  clearDraft();
+ cloudWizDelete();
  updateDraftBox();
+ }
+
+ // =========================================================================
+ // ZWISCHENSTAND GERÄTEÜBERGREIFEND (Google-Skript ab 3.4, Reiter "Terminal_Zwischenstaende")
+ // Am Handy anfangen, am Arbeitsrechner fortsetzen und abschicken. Gespeichert werden nur die
+ // Werte je Artikel (Zeile + Name zur Kontrolle) und die Position – beim Fortsetzen wird die
+ // Tabelle frisch aus Google geladen und der Stand darübergelegt.
+ // =========================================================================
+ const KEY_DEVICE = "rw_sassnitz_device";
+ function deviceInfo() {
+ let d = LS.get(KEY_DEVICE, null);
+ if (!d || !d.id) {
+ const ua = navigator.userAgent || "";
+ const kind = /iPad|Tablet|SM-T|Tab/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? "Tablet" : /iPhone|Android|Mobile/i.test(ua) ? "Handy" : "PC";
+ const os = /iPhone|iPad|Mac OS/i.test(ua) && /Mobile|iPad/i.test(ua) ? "iOS" : /Android/i.test(ua) ? "Android" : /Windows/i.test(ua) ? "Windows" : /Mac OS/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Linux" : "";
+ d = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), name: kind + (os ? ` (${os})` : "") };
+ LS.set(KEY_DEVICE, d);
+ }
+ return d;
+ }
+ let cloudWiz = null; // zuletzt gesehener Zwischenstand in Google
+ let cloudOff = false; // Skript zu alt -> für diese Sitzung aus
+ let cloudWizTimer = null, cloudWizLastSent = "";
+ function cloudReady() { return !cloudOff && !!getApiUrl() && !!getApiKey(); }
+ async function cloudCall(payload) {
+ if (!cloudReady()) throw new Error("aus");
+ try { return await postToScript(payload); }
+ catch (e) { if (/Unbekannte Aktion/i.test(e.message)) cloudOff = true; throw e; }
+ }
+ function cloudWizPayload() {
+ const cur = currentFilteredList[currentFilteredIndex];
+ return {
+ v: 1, sheetName: activeSheetName, filter: activeFilter, index: currentFilteredIndex, currentName: cur ? cur.name : null,
+ layoutDirty, del: deletedOffsets,
+ items: allItems.map(it => ({ o: it.isNew ? null : it.origOffset, n0: it.origName || "", n: it.name, b: it.bestellmenge, m: it.mhd || "", r: it.bemerkung || "", mi: it.min, s: it.soll, l: it.lagerort || "", x: it.exklusiv ? 1 : 0, be: it.bestand, nw: it.isNew ? 1 : 0 }))
+ };
+ }
+ function cloudWizInfo() {
+ const cur = currentFilteredList[currentFilteredIndex];
+ const ordered = allItems.filter(i => Number(i.bestellmenge) > 0).length;
+ return `bei Pos ${cur ? cur.pos : "–"} (${currentFilteredIndex + 1}/${currentFilteredList.length}), ${ordered} Artikel mit Bestellmenge`;
+ }
+ function cloudWizSchedule() {
+ if (!draftIsReal()) return;
+ clearTimeout(cloudWizTimer);
+ cloudWizTimer = setTimeout(() => cloudWizPush(false), 5000);
+ }
+ async function cloudWizPush(now) {
+ clearTimeout(cloudWizTimer);
+ if (!draftIsReal() || draftSuppressed || !cloudReady()) return;
+ const data = JSON.stringify(cloudWizPayload());
+ if (data === cloudWizLastSent) return;
+ const dev = deviceInfo(), at = new Date().toISOString(), info = cloudWizInfo();
+ try {
+ await cloudCall({ action: "PUT_DRAFT", dkey: "wiz", data, device: dev.name + "#" + dev.id, info, at });
+ cloudWizLastSent = data;
+ LS.setRaw("rw_sassnitz_wiz_pushed", at);
+ cloudWiz = { key: "wiz", at, device: dev.name + "#" + dev.id, info, data };
+ } catch (_) { /* offline – der lokale Zwischenstand bleibt */ }
+ }
+ function cloudWizDelete() {
+ cloudWizLastSent = ""; clearTimeout(cloudWizTimer);
+ const had = cloudWiz; cloudWiz = null;
+ if (!cloudReady()) return;
+ cloudCall({ action: "PUT_DRAFT", dkey: "wiz", data: null }).catch(() => { cloudWiz = had; });
+ }
+ // Zwischenstand eines ANDEREN Geräts, der neuer ist als der eigene -> anbieten
+ function cloudWizOffer(local) {
+ if (!cloudWiz || !cloudWiz.data) return null;
+ const [name, id] = String(cloudWiz.device || "").split("#");
+ if (id && id === deviceInfo().id) return null;
+ if (allItems.length && draftIsReal()) return null; // hier läuft gerade selbst eine Prüfung
+ if (local && local.ts && new Date(local.ts) > new Date(cloudWiz.at)) return null;
+ return Object.assign({}, cloudWiz, { device: name });
+ }
+ async function cloudWizCheck() {
+ if (!cloudReady()) return;
+ try {
+ const res = await cloudCall({ action: "GET_DRAFTS", prefix: "wiz" });
+ cloudWiz = (res.drafts || []).find(d => d.key === "wiz") || null;
+ // eigener, schon hochgeladener Zwischenstand ist in Google weg (woanders abgeschlossen/verworfen)
+ // oder ein anderes Gerät hat übernommen -> den alten Stand hier nicht mehr anbieten
+ const local = LS.get(KEY_DRAFT, null), pushed = LS.getRaw("rw_sassnitz_wiz_pushed");
+ const mine = cloudWiz && String(cloudWiz.device || "").split("#")[1] === deviceInfo().id;
+ if (local && pushed && new Date(local.ts) <= new Date(pushed) && !mine && !(allItems.length && draftIsReal())) { clearDraft(); LS.remove("rw_sassnitz_wiz_pushed"); }
+ } catch (_) { return; }
+ if (document.getElementById("screen-upload").style.display !== "none") updateDraftBox();
+ }
+ async function resumeCloudWiz(cloud) {
+ let d;
+ try { d = JSON.parse(cloud.data); } catch (_) { alert("Der Zwischenstand ist beschädigt."); return; }
+ const sheetId = getSheetId();
+ if (!sheetId) { alert("Bitte zuerst den Google-Sheets-Link eintragen."); return; }
+ const chk = document.getElementById("chk-reset-on-load"), was = chk.checked;
+ let missing = 0, extra = 0;
+ try {
+ await withLoader(`Lade die Prüfung von „${cloud.device}“ …`, "Tabelle aus Google + Stand vom anderen Gerät", async () => {
+ await Promise.allSettled([loadPlanningFromGoogleSheet(true), loadHistoryFromCloud(true)]);
+ const tabName = d.sheetName || (LS.getRaw("saved_gsheet_tab") || "Prüfung Verfallsdatum");
+ const input = document.getElementById("gsheet-url").value.trim();
+ const matrix = await fetchSheetMatrix(sheetId, tabName, input.match(/[?&#]gid=([0-9]+)/));
+ chk.checked = false;
+ activeSheetName = tabName; rawMatrix = matrix; workbook = null; activeSheet = null;
+ parseUnifiedMatrix(matrix);
+ });
+ } catch (e) { chk.checked = was; alert("Google-Tabelle konnte nicht geladen werden: " + e.message); return; }
+ chk.checked = was;
+ // Stand vom anderen Gerät darüberlegen
+ const byOff = new Map(allItems.map(it => [it.origOffset, it]));
+ const out = [];
+ (d.items || []).forEach(x => {
+ if (x.nw) {
+ out.push({ rowIdx: null, origOffset: null, origName: "", isNew: true, pos: 0, name: x.n, min: x.mi, soll: x.s, bestand: x.be || 0, bestellmenge: x.b, lagerort: x.l, exklusiv: !!x.x, bemerkung: x.r, mhd: x.m, meldetext: computeMeldetext(x.m).text });
+ return;
+ }
+ const it = byOff.get(x.o);
+ if (!it || normName(it.origName || it.name) !== normName(x.n0)) { missing++; return; }
+ byOff.delete(x.o);
+ Object.assign(it, { name: x.n, bestellmenge: x.b, mhd: x.m, bemerkung: x.r, min: x.mi, soll: x.s, lagerort: x.l, exklusiv: !!x.x });
+ if (x.be !== undefined) it.bestand = x.be;
+ it.meldetext = computeMeldetext(it.mhd).text;
+ out.push(it);
+ });
+ (d.del || []).forEach(off => { if (byOff.has(off)) { byOff.delete(off); deletedOffsets.push(off); } });
+ byOff.forEach(it => { out.push(it); extra++; });
+ allItems = out;
+ if (d.layoutDirty) { allItems.forEach((it, i) => { it.pos = i + 1; }); layoutDirty = true; }
+ activeFilter = d.filter || "all";
+ updateFilterButtons(); updateFilterCounts();
+ rebuildFilteredList(null, 0);
+ const k = d.currentName ? currentFilteredList.findIndex(x => x.name === d.currentName) : -1;
+ currentFilteredIndex = k >= 0 ? k : Math.min(d.index || 0, Math.max(0, currentFilteredList.length - 1));
+ markUnsynced(); wizTouched = true;
+ renderStep();
+ saveDraftNow();
+ cloudWizPush(true); // ab jetzt gehört der Zwischenstand diesem Gerät
+ document.getElementById("draft-box").style.display = "none";
+ showToast(`▶ Prüfung von „${esc(cloud.device)}“ übernommen${missing ? ` – ⚠️ ${missing} Artikel passten nicht mehr (Tabelle inzwischen geändert)` : ""}${extra ? ` · ${extra} neue Zeile(n) aus Google hinten angehängt` : ""}`, missing ? "warn" : "ok", 7000);
  }
 
  // =========================================================================
@@ -4091,7 +4303,7 @@
  if (noOrder) {
  // Nur Kontrolle: Fristenplan ausfüllen, KEIN Eintrag in Historie/Auswertung, keine Übergabe
  setPlanningFields(cycleKey, { person, done_date: date, chk_verfall: chkMhd, sign });
- closeFinishModal(); clearDraft(); draftSuppressed = true;
+ closeFinishModal(); clearDraft(); cloudWizDelete(); draftSuppressed = true; wizTouched = false;
  if (cycleRow && cycleRow.year !== new Date().getFullYear()) runtimeConfig.selected_year = String(cycleRow.year);
  let bad = [];
  if (doSync) {
@@ -4124,7 +4336,9 @@
 
  closeFinishModal();
  clearDraft();
+ cloudWizDelete();
  draftSuppressed = true;
+ wizTouched = false;
  if (cycleRow && cycleRow.year !== new Date().getFullYear()) runtimeConfig.selected_year = String(cycleRow.year);
 
  // Erst alles sichern (Ladekreis), danach Fristenplan und das fertige Übergabe-Fenster zeigen
@@ -6930,6 +7144,7 @@
  if (fzRefreshing) return fzRefreshing;
  if (!getApiUrl()) return Promise.resolve(false);
  fzRefreshFailed = false;
+ fzCloudFetch();
  fzRefreshing = loadVehiclesFast(null).then(data => {
  fzData = data; fzLoadedAt = Date.now(); fzCacheSave();
  return true;
@@ -6952,6 +7167,7 @@
  if (fzRefreshing) await withLoader("Lade den aktuellen Stand …", "Fahrzeuge aus Google", () => fzRefreshing);
  }
  async function loadVehicles(force) {
+ fzCloudFetch(); // angefangene Kontrollen (auch von anderen Geräten)
  if (!force && fzData && Date.now() - fzLoadedAt < 120000) { renderVehicles(); fzStatus(); return; }
  if (!force && !fzData) { const c = LS.get(KEY_FZCACHE, null); if (c && Array.isArray(c.data) && c.data.length) fzData = c.data; }
  if (!force && fzData) {
@@ -7004,7 +7220,7 @@
  el.innerHTML = veh.map(v => {
  const s = fzStats(v), g = fzGroups(v);
  let last = null; try { last = JSON.parse(runtimeConfig["fzcheck::" + v.name] || "null"); } catch (_) {}
- const draft = LS.get(FZ_DRAFT(v.name), null);
+ const draft = fzDraftFor(v.name);
  const vi = fzData.indexOf(v);
  return `<div class="fz-card">
  <div class="fz-head"><strong>🚑 ${esc(v.name)}</strong>
@@ -7016,14 +7232,18 @@
  ${s.miss ? `<button type="button" class="mx-badge st-orange fz-badge-btn" onclick="fzStart(${vi}, 'miss')" title="Anzeigen">📦 ${s.miss} nicht vollständig ›</button>` : ""}
  ${!s.ex && !s.soon && !s.miss ? `<span class="mx-badge st-ok">✓ alles in Ordnung</span>` : ""}
  </div>
+ ${draft ? `<div class="fz-draft"><div>📝 <strong>Angefangen</strong> · ${esc(FZ_MODE_LABEL[draft.mode] || draft.mode)}${draft.mode === "full" ? ` · Fach ${Math.min((draft.gi || 0) + 1, g.length)}/${g.length}` : ""} · ${draft.edits.length} geändert<br><span class="mx-sub">${esc(draft.device || "")} · ${fmtDateTimeDE(draft.at)}</span></div>
+ <span class="fz-draft-btns"><button type="button" class="pbtn pbtn-sm pbtn-primary" onclick="fzStart(${vi}, null, true)">▶ Fortsetzen</button><button type="button" class="pbtn pbtn-sm" onclick="fzDiscard(${vi})">🗑️ Verwerfen</button></span></div>` : ""}
  <div class="fz-actions">
- <button type="button" class="pbtn pbtn-primary" onclick="fzStart(${vi}, 'full')">${draft && draft.mode === "full" ? `▶ Fortsetzen (Fach ${Math.min(draft.gi + 1, g.length)}/${g.length})` : "▶ Kontrolle starten"}</button>
+ <button type="button" class="pbtn ${draft ? "" : "pbtn-primary"}" onclick="fzStart(${vi}, 'full')">▶ Kontrolle starten</button>
  <button type="button" class="pbtn" onclick="fzStart(${vi}, 'mhd')" ${s.ex + s.soon ? "" : "disabled"}>⏳ Nur Ablaufende (${s.ex + s.soon})</button>
  <button type="button" class="pbtn" onclick="fzPrintFull(${vi})" title="Kompletter aktueller Stand des Fahrzeugs als PDF / zum Drucken">📄 Komplettliste</button>
  <button type="button" class="pbtn" onclick="feOpen(${vi})" title="Artikel ändern, hinzufügen, verschieben oder entfernen">✏️ Liste bearbeiten</button>
+ <button type="button" class="pbtn" onclick="fhOpen(${vi})" title="Frühere Kontrollen ansehen und als PDF ausgeben">📚 Verlauf</button>
  </div>
  </div>`;
  }).join("") + (tpl.length ? `<div class="ho-sub" style="grid-column: 1 / -1;">Schablonen für neue Fahrzeuge: ${tpl.map((t, k) => `${esc(t.name)} <button type="button" class="mx-link" onclick="feOpen(${fzData.indexOf(t)})">✏️ bearbeiten</button>`).join(" · ")}</div>` : "");
+ renderFzExp();
  fzCacheSave();
  }
  function fzSetWatch(vi, on) {
@@ -7032,29 +7252,50 @@
  planningConfigDirty = true; savePlanningLocal();
  syncPlanningToGoogleSheet(true).then(() => showToast(on ? `📧 Verfall-Mail für ${v.name} an` : `Verfall-Mail für ${v.name} aus`, "ok")).catch(() => showToast("Lokal gespeichert – online nicht erreichbar.", "warn"));
  }
- async function fzStart(vi, mode) {
+ async function fzStart(vi, mode, resume) {
  const name = fzData && fzData[vi] ? fzData[vi].name : null;
  if (!name) return;
  await fzEnsureFresh();
- fzStartNow(fzData.findIndex(x => x.name === name), mode);
+ fzStartNow(fzData.findIndex(x => x.name === name), mode, resume);
  }
- function fzStartNow(vi, mode) {
- const v = fzData[vi]; if (!v) return;
- let groups;
+ function fzGroupsFor(v, mode) {
  if (mode === "mhd") {
  const idx = v.items.map((it, i) => ({ i, d: it.mhd ? mhdDiffDays(it.mhd) : null })).filter(x => x.d !== null && x.d <= v.warnDays).sort((a, b) => a.d - b.d).map(x => x.i);
- groups = [{ ort: `Ablaufende Artikel (≤ ${v.warnDays} Tage)`, items: idx, mixed: true }];
- } else if (mode === "miss") {
+ return [{ ort: `Ablaufende Artikel (≤ ${v.warnDays} Tage)`, items: idx, mixed: true }];
+ }
+ if (mode === "miss") {
  const idx = v.items.map((it, i) => i).filter(i => fzNum(v.items[i].bestand) < fzNum(v.items[i].max));
- groups = [{ ort: "Nicht vollständig – fehlt im Fahrzeug", items: idx, mixed: true }];
- } else groups = fzGroups(v);
- fz = { v, mode, groups, gi: 0, edits: new Map() };
- const d = LS.get(FZ_DRAFT(v.name), null);
- if (d && d.mode === mode && Array.isArray(d.edits)) {
- if (confirm(`Für ${v.name} gibt es einen Zwischenstand vom ${fmtDateTimeDE(d.at)}. Fortsetzen?\n\n(Abbrechen = neu anfangen)`)) {
- d.edits.forEach(([row, e]) => fz.edits.set(row, e));
+ return [{ ort: "Nicht vollständig – fehlt im Fahrzeug", items: idx, mixed: true }];
+ }
+ return fzGroups(v);
+ }
+ const FZ_MODE_LABEL = { full: "vollständige Kontrolle", mhd: "nur ablaufende Artikel", miss: "nur nicht vollständige" };
+ function fzStartNow(vi, mode, resume) {
+ const v = fzData[vi]; if (!v) return;
+ const d = fzDraftFor(v.name);
+ if (resume && d) mode = d.mode;
+ if (d && d.mode !== mode && !resume) {
+ if (!confirm(`Für ${v.name} gibt es noch eine angefangene Kontrolle (${FZ_MODE_LABEL[d.mode] || d.mode}, ${d.device}, ${fmtDateTimeDE(d.at)}).\n\nDie wird verworfen, wenn du jetzt etwas anderes anfängst. Weiter?`)) return;
+ fzDraftDelete(v.name);
+ }
+ const groups = fzGroupsFor(v, mode);
+ fz = { v, mode, groups, gi: 0, edits: new Map(), moveI: null };
+ if (d && d.mode === mode) {
+ if (resume || confirm(`Für ${v.name} gibt es eine angefangene Kontrolle (${d.device}, ${fmtDateTimeDE(d.at)}). Fortsetzen?\n\n(Abbrechen = neu anfangen, die angefangene wird verworfen)`)) {
+ const names = d.names || {};
+ let lost = 0;
+ d.edits.forEach(([row, e]) => {
+ let it = v.items.find(x => x.row === row);
+ const want = names[row];
+ if (want && (!it || normName(it.name) !== normName(want))) { // Liste inzwischen geändert -> über den Namen suchen
+ const cand = v.items.filter(x => normName(x.name) === normName(want));
+ it = cand.length === 1 ? cand[0] : null;
+ }
+ if (it) fz.edits.set(it.row, e); else lost++;
+ });
  fz.gi = Math.min(d.gi || 0, groups.length);
- } else LS.remove(FZ_DRAFT(v.name));
+ if (lost) setTimeout(() => alert(`${lost} Eintrag/Einträge aus dem Zwischenstand passten nicht mehr zur Liste (inzwischen geändert) und wurden weggelassen.`), 50);
+ } else fzDraftDelete(v.name);
  }
  document.getElementById("fz-overlay").style.display = "flex";
  document.body.style.overflow = "hidden";
@@ -7063,14 +7304,24 @@
  function fzSaveDraft() {
  if (!fz) return;
  clearTimeout(fzDraftTimer);
- fzDraftTimer = setTimeout(() => {
+ fzDraftTimer = setTimeout(fzWriteDraft, 250);
+ }
+ function fzWriteDraft() {
+ clearTimeout(fzDraftTimer);
+ {
  if (!fz) return;
- if (!fz.edits.size && fz.gi === 0) { LS.remove(FZ_DRAFT(fz.v.name)); return; }
- LS.set(FZ_DRAFT(fz.v.name), { mode: fz.mode, gi: fz.gi, at: new Date().toISOString(), edits: [...fz.edits.entries()] });
- }, 250);
+ if (!fz.edits.size && fz.gi === 0) { if (LS.get(FZ_DRAFT(fz.v.name), null) || fzCloudDrafts[fz.v.name]) fzDraftDelete(fz.v.name); return; }
+ const names = {}; fz.edits.forEach((e, row) => { const it = fz.v.items.find(x => x.row === row); if (it) names[row] = it.name; });
+ LS.set(FZ_DRAFT(fz.v.name), { mode: fz.mode, gi: fz.gi, n: fz.groups.length, at: new Date().toISOString(), edits: [...fz.edits.entries()], names });
+ fzCloudPush(fz.v.name);
+ }
  }
  function fzClose() {
- if (fz && (fz.edits.size || fz.gi > 0)) { fzSaveDraft(); showToast("Zwischenstand gemerkt – „▶ Fortsetzen“ macht dort weiter.", "ok"); }
+ if (fz && (fz.edits.size || fz.gi > 0)) {
+ const name = fz.v.name;
+ fzWriteDraft(); fzCloudPushNow(name);
+ showToast("Zwischenstand gemerkt – auf der Karte „▶ Fortsetzen“ (auch an einem anderen Gerät).", "ok");
+ }
  document.getElementById("fz-overlay").style.display = "none";
  document.body.style.overflow = "";
  fz = null;
@@ -7121,7 +7372,8 @@
  (g.items.length ? g.items.map(i => {
  const it = v.items[i], c = fzCur(it), max = fzNum(it.max), miss = c.bestand < max, chg = fz.edits.has(it.row);
  return `<div class="fz-item${miss ? " miss" : ""}${chg ? " changed" : ""}">
- <div class="fz-iname">${esc(it.name)}${it.bem ? `<span class="mx-sub"> · ${esc(it.bem)}</span>` : ""}${g.mixed ? `<div class="mx-sub">${esc(it.ort)}</div>` : ""}</div>
+ <div class="fz-iname"><button type="button" class="fz-mv" onclick="fzMoveOpen(${i})" title="In ein anderes Fach / an eine andere Stelle verschieben" aria-label="verschieben">⇄</button>${esc(it.name)}${it.bem ? `<span class="mx-sub"> · ${esc(it.bem)}</span>` : ""}${g.mixed ? `<div class="mx-sub">${esc(it.ort)}</div>` : ""}
+ ${fz.moveI === i ? fzMoveBox(i) : ""}</div>
  <div class="fz-qty"><span class="fz-soll">Soll ${max}</span>
  <button type="button" class="fz-pm" onclick="fzStep(${i}, -1)" aria-label="weniger">−</button>
  <input type="number" inputmode="numeric" value="${c.bestand}" onchange="fzSetVal(${i}, 'bestand', this.value)" aria-label="Ist-Menge">
@@ -7224,19 +7476,20 @@
  LS.setRaw("rw_sassnitz_fz_by", by);
  const rows = [...fz.edits.entries()].map(([row, e]) => { const it = v.items.find(x => x.row === row); return Object.assign({ row, name: it ? it.name : "" }, e); }).filter(x => x.name);
  const { miss, mhd } = fzReport();
+ const at = new Date().toISOString();
+ const nEx = mhd.filter(x => x.d < 0).length;
+ const log = { at, by, mode: fz.mode, changed: rows.length, miss: miss.length, ex: nEx, soon: mhd.length - nEx, data: JSON.stringify(fzSnapshot()) };
  try {
- if (rows.length) {
- const res = await withLoader("Speichere die Fahrzeugkontrolle …", `${v.name} · ${rows.length} Änderung(en)`, () => postToScript({ action: "SAVE_VEHICLE", sheet: v.name, rows }), false);
+ const res = await withLoader("Speichere die Fahrzeugkontrolle …", `${v.name} · ${rows.length} Änderung(en)`, () => postToScript({ action: "SAVE_VEHICLE", sheet: v.name, rows, log }), false);
  if (res.skipped && res.skipped.length) alert(`Achtung: ${res.skipped.length} Zeile(n) wurden in Google inzwischen verändert und NICHT überschrieben:\n${res.skipped.join(", ")}\n\nBitte die Fahrzeuge neu laden und diese Artikel nochmal prüfen.`);
- }
  } catch (e) { alert("Speichern fehlgeschlagen – nichts geändert. Der Zwischenstand bleibt erhalten.\n\n" + e.message); return; }
  rows.forEach(r => { const it = v.items.find(x => x.row === r.row); if (it) { if (r.bestand !== undefined) it.bestand = r.bestand; if (r.mhd !== undefined) it.mhd = r.mhd; } });
  if (fz.mode === "full") {
- runtimeConfig["fzcheck::" + v.name] = JSON.stringify({ at: new Date().toISOString(), by, fehlt: miss.length, ablaufend: mhd.length });
+ runtimeConfig["fzcheck::" + v.name] = JSON.stringify({ at, by, fehlt: miss.length, ablaufend: mhd.length });
  planningConfigDirty = true; savePlanningLocal();
  syncPlanningToGoogleSheet(true).catch(() => {});
  }
- LS.remove(FZ_DRAFT(v.name));
+ LS.remove(FZ_DRAFT(v.name)); delete fzCloudDrafts[v.name]; clearTimeout(fzCloudTimers[v.name]);
  const n = rows.length;
  fz.edits = new Map();
  showToast(`✅ ${v.name}: Kontrolle gespeichert${n ? ` (${n} Änderung(en))` : ""}${miss.length ? ` · ${miss.length} Artikel nachfüllen` : ""}`, "ok", 6000);
@@ -7245,6 +7498,267 @@
  fz = null;
  renderVehicles();
  }
+ // ---------- Zwischenstände der Fahrzeugkontrolle: auf dem Gerät + in Google (ab Skript 3.4) ----------
+ let fzCloudDrafts = {}; // Fahrzeugname -> { at, device: "Name#id", info, data }
+ const fzCloudTimers = {};
+ async function fzCloudFetch() {
+ if (!cloudReady()) return;
+ try {
+ const r = await cloudCall({ action: "GET_DRAFTS", prefix: "fz::" });
+ const m = {};
+ (r.drafts || []).forEach(d => { try { m[d.key.slice(4)] = Object.assign({}, d, { data: JSON.parse(d.data) }); } catch (_) {} });
+ fzCloudDrafts = m;
+ // eigener, schon hochgeladener Zwischenstand ist in Google weg (woanders abgeschlossen/verworfen) -> hier auch weg
+ const me = deviceInfo().id;
+ (fzData || []).forEach(v => {
+ const loc = LS.get(FZ_DRAFT(v.name), null), pushed = LS.getRaw("rw_sassnitz_fzpushed_" + v.name);
+ if (!loc || !pushed || (fz && fz.v.name === v.name)) return;
+ const c = m[v.name], mine = c && String(c.device || "").split("#")[1] === me;
+ if (new Date(loc.at) <= new Date(pushed) && !mine) { LS.remove(FZ_DRAFT(v.name)); LS.remove("rw_sassnitz_fzpushed_" + v.name); }
+ });
+ if (activeTab === "vehicles" && fzData) renderVehicles();
+ } catch (_) {}
+ }
+ // neuester Zwischenstand: der eigene oder der eines anderen Geräts
+ function fzDraftFor(name) {
+ const loc = LS.get(FZ_DRAFT(name), null), c = fzCloudDrafts[name], me = deviceInfo();
+ let best = loc && Array.isArray(loc.edits) ? Object.assign({ device: me.name + " (dieses Gerät)" }, loc) : null;
+ if (c && c.data && Array.isArray(c.data.edits)) {
+ const [dn, did] = String(c.device || "").split("#");
+ if (did !== me.id && (!best || new Date(c.at) > new Date(best.at))) best = Object.assign({}, c.data, { at: c.at, device: dn || "anderes Gerät" });
+ }
+ return best;
+ }
+ function fzCloudPush(name) { clearTimeout(fzCloudTimers[name]); fzCloudTimers[name] = setTimeout(() => fzCloudPushNow(name), 4000); }
+ function fzCloudPushNow(name) {
+ if (!name) { if (!fz) return; name = fz.v.name; }
+ clearTimeout(fzCloudTimers[name]);
+ const d = LS.get(FZ_DRAFT(name), null);
+ if (!d || !cloudReady()) return;
+ const dev = deviceInfo(), device = dev.name + "#" + dev.id;
+ const info = `${FZ_MODE_LABEL[d.mode] || d.mode}${d.mode === "full" ? ` · Fach ${(d.gi || 0) + 1}/${d.n || "?"}` : ""} · ${d.edits.length} geändert`;
+ cloudCall({ action: "PUT_DRAFT", dkey: "fz::" + name, data: JSON.stringify(d), device, info, at: d.at })
+ .then(() => { fzCloudDrafts[name] = { at: d.at, device, info, data: d }; LS.setRaw("rw_sassnitz_fzpushed_" + name, d.at); }).catch(() => {});
+ }
+ function fzDraftDelete(name) {
+ LS.remove(FZ_DRAFT(name)); clearTimeout(fzCloudTimers[name]);
+ const had = !!fzCloudDrafts[name]; delete fzCloudDrafts[name];
+ if (cloudReady() && (had || true)) cloudCall({ action: "PUT_DRAFT", dkey: "fz::" + name, data: null }).catch(() => {});
+ }
+ function fzDiscard(vi) {
+ const v = fzData[vi]; if (!v) return;
+ const d = fzDraftFor(v.name); if (!d) return;
+ if (!confirm(`Angefangene Kontrolle von ${v.name} verwerfen?\n\n${FZ_MODE_LABEL[d.mode] || d.mode} · ${d.edits.length} Änderung(en) · ${d.device} · ${fmtDateTimeDE(d.at)}\n\nNichts davon wurde gespeichert – es verschwindet auf allen Geräten.`)) return;
+ fzDraftDelete(v.name);
+ renderVehicles();
+ showToast(`🗑️ Angefangene Kontrolle von ${esc(v.name)} verworfen`, "ok");
+ }
+
+ // ---------- Kacheln: was läuft auf welchem Fahrzeug als Nächstes ab ----------
+ function renderFzExp() {
+ const el = document.getElementById("fz-exp"); if (!el || !fzData) return;
+ const veh = fzData.filter(v => !v.template && v.hasMhd);
+ if (!veh.length) { el.innerHTML = ""; return; }
+ const short = iso => { const p = String(iso).split("-"); return `${p[2]}.${p[1]}.${String(p[0]).slice(2)}`; };
+ el.innerHTML = `<div class="fz-exp-title">⏳ Läuft als Nächstes ab</div><div class="fz-exp-row-wrap">` + veh.map(v => {
+ const vi = fzData.indexOf(v);
+ const list = v.items.filter(it => it.mhd).map(it => ({ it, d: mhdDiffDays(it.mhd) })).filter(x => x.d !== null).sort((a, b) => a.d - b.d);
+ const due = list.filter(x => x.d <= v.warnDays), ex = due.filter(x => x.d < 0).length;
+ const cls = ex ? "red" : due.length ? "orange" : "ok";
+ const line = x => `<div class="fz-exp-item${x.d < 0 ? " ex" : ""}"><span class="n">${esc(x.it.name)}</span><span class="d">${x.d < 0 ? `abgelaufen ${short(x.it.mhd)}` : `${short(x.it.mhd)} · ${x.d === 0 ? "heute" : x.d + " T"}`}</span></div>`;
+ const body = due.length ? due.slice(0, 4).map(line).join("") + (due.length > 4 ? `<div class="fz-exp-more">+ ${due.length - 4} weitere ›</div>` : "")
+ : `<div class="fz-exp-item"><span class="n">✓ nichts in ${v.warnDays} Tagen</span></div>${list[0] ? `<div class="fz-exp-item"><span class="n">nächstes: ${esc(list[0].it.name)}</span><span class="d">${short(list[0].it.mhd)}</span></div>` : ""}`;
+ return `<button type="button" class="fz-exp-tile ${cls}" onclick="${due.length ? `fzStart(${vi}, 'mhd')` : `fzPrintFull(${vi})`}" title="${due.length ? "Ablaufende Artikel anzeigen und neues MHD eintragen" : "Komplettliste"}">
+ <div class="fz-exp-h"><strong>🚑 ${esc(v.name)}</strong><span class="fz-exp-n">${ex ? `${ex} abgelaufen` : ""}${ex && due.length - ex ? " · " : ""}${due.length - ex ? `${due.length - ex} bald` : ""}${due.length ? "" : "✓"}</span></div>${body}</button>`;
+ }).join("") + `</div>`;
+ }
+
+ // ---------- In der Kontrolle verschieben (anderes Fach / andere Stelle) ----------
+ function fzMoveOpen(i) { if (!fz) return; fz.moveI = fz.moveI === i ? null : i; fzRender(true); }
+ function fzMoveBox(i) {
+ const it = fz.v.items[i];
+ const orte = []; fz.v.items.forEach(x => { const o = String(x.ort || "").trim(); if (o && !orte.includes(o)) orte.push(o); });
+ return `<div class="fz-mvbox" onclick="event.stopPropagation()">
+ <label class="mx-sub" for="fz-mv-fach">In welches Fach?</label>
+ <select id="fz-mv-fach">${orte.map(o => `<option value="${esc(o)}" ${o === String(it.ort || "").trim() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
+ <div class="fz-mvbtns">
+ <button type="button" class="pbtn pbtn-sm pbtn-primary" onclick="fzMoveToFach(${i})">⇄ Ins Fach verschieben</button>
+ <button type="button" class="pbtn pbtn-sm" onclick="fzMoveExact(${i})">↕️ Genaue Stelle …</button>
+ <button type="button" class="pbtn pbtn-sm" onclick="fzMoveOpen(${i})">Abbrechen</button>
+ </div>
+ <div class="mx-sub">Wird sofort in der Google-Tabelle umgestellt. Deine Eingaben in dieser Kontrolle bleiben erhalten.</div>
+ </div>`;
+ }
+ function fzMoveToFach(i) {
+ const sel = document.getElementById("fz-mv-fach"); if (!sel || !fz) return;
+ const F = sel.value, list = feWork(fz.v), x = list[i];
+ if (!x) return;
+ if (F === String(x.lagerort || "").trim()) { fzMoveOpen(i); return; }
+ list.splice(i, 1);
+ let last = -1; list.forEach((y, k) => { if (String(y.lagerort || "").trim() === F) last = k; });
+ const moved = Object.assign({}, x, { lagerort: F });
+ list.splice(last >= 0 ? last + 1 : list.length, 0, moved);
+ fzApplyListChange(list, `⇄ „${esc(x.name)}“ → ${esc(F)}`);
+ }
+ function fzMoveExact(i) {
+ const list = feWork(fz.v);
+ openManagerFor({
+ items: list, ctx: "fz", mode: "move", modes: ["move", "swap"], current: list[i],
+ title: `↕️ ${fz.v.name} – „${list[i].name}“ verschieben`,
+ onCommit: (l, info) => {
+ let extra = "";
+ if (info.kind === "move") extra = feFachFix(l, info.item);
+ fzApplyListChange(l, info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“ → Pos ${info.to + 1}${esc(extra)}`);
+ }
+ });
+ }
+ // Liste in Google umstellen (EDIT_VEHICLE) und die laufende Kontrolle auf die neuen Zeilen umrechnen
+ async function fzApplyListChange(list, msg) {
+ if (!fz) return;
+ const v = fz.v;
+ let info = await getScriptInfo(false).catch(() => null);
+ if (!info || !info.json || info.version < 3.3) info = await getScriptInfo(true).catch(() => null);
+ if (!info || !info.json || info.version < 3.3) { alert("Zum Verschieben braucht das Google-Skript mindestens Version 3.3."); return; }
+ const payload = {
+ action: "EDIT_VEHICLE", sheet: v.name,
+ items: list.map(x => ({ row: x.row || null, orig: x.origName || "", name: String(x.name || "").trim(), min: x.min === "" || x.min === undefined ? "" : fzNum(x.min), max: fzNum(x.soll), ort: String(x.lagerort || "").trim(), bem: String(x.bemerkung || "").trim(), mhd: x.mhd || "", bestand: x.bestand === "" || x.bestand === undefined ? "" : fzNum(x.bestand) })),
+ deleted: []
+ };
+ let res;
+ try { res = await withLoader("Stelle in Google um …", `${v.name}: ${msg.replace(/<[^>]+>/g, "")}`, () => postToScript(payload), false); }
+ catch (e) { alert("Verschieben fehlgeschlagen – nichts geändert.\n\n" + e.message); return; }
+ if (!fz || !res || !res.vehicle) return;
+ const nv = res.vehicle, map = new Map();
+ list.forEach((x, k) => { const n = nv.items[k]; if (x.row && n && normName(n.name) === normName(x.name)) map.set(x.row, n.row); });
+ const ne = new Map(); let lost = 0;
+ fz.edits.forEach((e, row) => { if (map.has(row)) ne.set(map.get(row), e); else lost++; });
+ const curOrt = fz.groups[fz.gi] ? fz.groups[fz.gi].ort : null;
+ fz.v = nv; fz.edits = ne; fz.moveI = null;
+ fz.groups = fzGroupsFor(nv, fz.mode);
+ if (fz.mode === "full") { const k = fz.groups.findIndex(g => g.ort === curOrt); fz.gi = k >= 0 ? k : Math.min(fz.gi, fz.groups.length - 1); }
+ const k = fzData.findIndex(x => x.name === v.name); if (k >= 0) fzData[k] = nv;
+ fzCacheSave();
+ fzSaveDraft();
+ fzRender(true);
+ showToast(msg + (lost ? ` · ⚠️ ${lost} Eingabe(n) passten nicht mehr` : ""), lost ? "warn" : "ok", 4500);
+ }
+
+ // ---------- Verlauf: frühere Kontrollen ansehen & als PDF ausgeben ----------
+ function fzSnapshot() {
+ const v = fz.v;
+ const idx = fz.mode === "full" ? v.items.map((_, i) => i) : [...new Set(fz.groups.flatMap(g => g.items))];
+ const orte = [];
+ const rows = idx.map(i => {
+ const it = v.items[i], c = fzCur(it), o0 = String(it.ort || "");
+ let o = orte.indexOf(o0); if (o < 0) { orte.push(o0); o = orte.length - 1; }
+ return [o, it.name, fzNum(it.max), c.bestand, c.mhd || "", it.bem || "", fz.edits.has(it.row) ? 1 : 0];
+ });
+ return { v: 1, w: v.warnDays, h: v.hasMhd ? 1 : 0, total: v.items.length, o: orte, i: rows };
+ }
+ let fh = null;
+ async function fhOpen(vi) {
+ const v = fzData && fzData[vi]; if (!v) return;
+ fh = { name: v.name, list: [], cur: null };
+ document.getElementById("fh-title").textContent = `📚 ${v.name} – frühere Kontrollen`;
+ document.getElementById("fh-body").innerHTML = `<div class="empty-state">Lade …</div>`;
+ document.getElementById("fh-foot").innerHTML = `<button type="button" class="pbtn" onclick="fhClose()">Schließen</button>`;
+ document.getElementById("fh-overlay").style.display = "flex";
+ document.body.style.overflow = "hidden";
+ try {
+ const r = await withLoader("Lade den Verlauf …", v.name, () => postToScript({ action: "LIST_VEHICLE_CHECKS", vehicle: v.name, limit: 60 }));
+ fh.list = r.checks || [];
+ } catch (e) {
+ document.getElementById("fh-body").innerHTML = `<div class="empty-state">${/Unbekannte Aktion/i.test(e.message) ? "Der Verlauf braucht das Google-Skript <strong>Version 3.4</strong> (neue Code.gs einspielen → Bereitstellen → Neue Version)." : "Konnte nicht geladen werden: " + esc(e.message)}</div>`;
+ return;
+ }
+ fhRenderList();
+ }
+ function fhClose() { document.getElementById("fh-overlay").style.display = "none"; document.body.style.overflow = ""; fh = null; }
+ function fhChips(c) {
+ return `${c.miss ? `<span class="mx-badge st-orange">📦 ${c.miss} fehlten</span>` : `<span class="mx-badge st-ok">✓ vollständig</span>`}${c.ex ? `<span class="mx-badge st-red">⚠️ ${c.ex} abgelaufen</span>` : ""}${c.soon ? `<span class="mx-badge st-orange">⏰ ${c.soon} bald</span>` : ""}${c.changed ? `<span class="mx-badge">✏️ ${c.changed} geändert</span>` : ""}`;
+ }
+ function fhRenderList() {
+ const body = document.getElementById("fh-body");
+ document.getElementById("fh-foot").innerHTML = `<span class="ho-sub">Gespeichert im Reiter „Fahrzeug_Kontrollen“</span><button type="button" class="pbtn" onclick="fhClose()">Schließen</button>`;
+ if (!fh.list.length) { body.innerHTML = `<div class="empty-state">Noch keine Kontrolle im Verlauf.<br><span class="ho-sub">Ab jetzt landet jede abgeschlossene Kontrolle hier.</span></div>`; return; }
+ body.innerHTML = fh.list.map((c, k) => `<button type="button" class="zw-row fh-row" onclick="fhShow(${k})">
+ <span><strong>${fmtDateTimeDE(c.at)}</strong>${c.by ? ` · ${esc(c.by)}` : ""}<br><span class="mx-sub">${esc(FZ_MODE_LABEL[c.mode] || c.mode)}</span></span>
+ <span class="fh-chips">${fhChips(c)} ›</span></button>`).join("");
+ }
+ async function fhShow(k) {
+ const c = fh.list[k]; if (!c) return;
+ let r;
+ try { r = await withLoader("Lade die Kontrolle …", fmtDateTimeDE(c.at), () => postToScript({ action: "GET_VEHICLE_CHECK", id: c.id })); }
+ catch (e) { alert("Konnte nicht geladen werden: " + e.message); return; }
+ let data = null; try { data = JSON.parse(r.check.data || "null"); } catch (_) {}
+ if (!data || !Array.isArray(data.i)) { alert("Für diese Kontrolle sind keine Einzeldaten gespeichert."); return; }
+ fh.cur = Object.assign({}, c, { snap: data });
+ fhRenderCheck();
+ }
+ // Tage bis Ablauf – gerechnet vom Tag der Kontrolle aus (so wie es damals war)
+ function fhDays(iso, atIso) {
+ if (!iso) return null;
+ const p = String(iso).split("-").map(Number), t = new Date(p[0], p[1] - 1, p[2]);
+ const a = new Date(atIso); a.setHours(0, 0, 0, 0);
+ return Math.round((t - a) / 86400000);
+ }
+ function fhRows(cur) {
+ const s = cur.snap;
+ return s.i.map(r => ({ ort: s.o[r[0]] || "", name: r[1], soll: r[2], ist: r[3], mhd: r[4], bem: r[5], chg: !!r[6], d: fhDays(r[4], cur.at) }));
+ }
+ function fhRenderCheck() {
+ const cur = fh.cur, s = cur.snap, rows = fhRows(cur);
+ const miss = rows.filter(x => x.ist < x.soll), exp = rows.filter(x => x.d !== null && x.d <= s.w).sort((a, b) => a.d - b.d);
+ const fmt = iso => iso ? iso.split("-").reverse().join(".") : "–";
+ document.getElementById("fh-body").innerHTML = `<div class="fz-fach"><div><div class="fz-fach-name">${fmtDateTimeDE(cur.at)}${cur.by ? ` · ${esc(cur.by)}` : ""}</div><div class="mx-sub">${esc(FZ_MODE_LABEL[cur.mode] || cur.mode)} · ${rows.length} Artikel kontrolliert · ${cur.changed} geändert</div></div></div>
+ <div class="fh-chips" style="margin: 0 0 10px;">${fhChips(cur)}</div>
+ <div class="zw-sec"><div class="zw-h">📦 Damals nachzufüllen (${miss.length})</div>
+ ${miss.length ? `<table class="fz-tab"><tr><th>Fach</th><th>Artikel</th><th>Soll</th><th>Ist</th><th>fehlt</th></tr>${miss.map(x => `<tr><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td>${x.soll}</td><td>${x.ist}</td><td><strong>${x.soll - x.ist}</strong></td></tr>`).join("")}</table>` : `<div class="ho-sub">Alles vollständig 👍</div>`}</div>
+ ${s.h ? `<div class="zw-sec"><div class="zw-h">⏳ Damals abgelaufen / in ${s.w} Tagen fällig (${exp.length})</div>
+ ${exp.length ? `<table class="fz-tab"><tr><th>Fach</th><th>Artikel</th><th>MHD</th><th>Status</th></tr>${exp.map(x => `<tr><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td>${fmt(x.mhd)}</td><td>${x.d < 0 ? `<strong style="color:var(--danger)">abgelaufen</strong>` : `in ${x.d} T`}</td></tr>`).join("")}</table>` : `<div class="ho-sub">Nichts lief ab 👍</div>`}</div>` : ""}`;
+ document.getElementById("fh-body").scrollTop = 0;
+ document.getElementById("fh-foot").innerHTML = `<button type="button" class="pbtn" onclick="fhRenderList()">◀ Zurück</button>
+ <button type="button" class="pbtn" onclick="fhPrint('refill')">🖨️ Nachfüll-Liste</button>
+ <button type="button" class="pbtn pbtn-primary" onclick="fhPrint('full')">📄 Komplettliste (PDF)</button>`;
+ }
+ function fhPrint(kind) {
+ const cur = fh && fh.cur; if (!cur) return;
+ const s = cur.snap, rows = fhRows(cur);
+ const fmt = iso => iso ? iso.split("-").reverse().join(".") : "";
+ const when = `${fmtDateTimeDE(cur.at)}${cur.by ? ` · kontrolliert von ${esc(cur.by)}` : ""}`;
+ let html;
+ if (kind === "refill") {
+ const miss = rows.filter(x => x.ist < x.soll), exp = rows.filter(x => x.d !== null && x.d <= s.w).sort((a, b) => a.d - b.d);
+ html = `<div class="pl-section"><h1>Fahrzeugkontrolle ${esc(fh.name)}</h1>
+ <div class="pl-meta"><span>RW Sassnitz · ${esc(FZ_MODE_LABEL[cur.mode] || cur.mode)}</span><span>${when}</span></div>
+ <h2>Aus dem Lager nachfüllen (${miss.length})</h2>
+ ${miss.length ? `<table><thead><tr><th style="width:32%">Fach</th><th>Artikel</th><th class="c" style="width:12mm">Soll</th><th class="c" style="width:12mm">Ist</th><th class="c" style="width:14mm">fehlt</th><th class="c" style="width:16mm">✓</th></tr></thead><tbody>
+ ${miss.map(x => `<tr><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td class="num">${x.soll}</td><td class="num">${x.ist}</td><td class="num">${x.soll - x.ist}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Alles vollständig.</p>"}
+ ${s.h ? `<h2>Abgelaufen / läuft in ${s.w} Tagen ab (${exp.length})</h2>
+ ${exp.length ? `<table><thead><tr><th style="width:32%">Fach</th><th>Artikel</th><th class="c" style="width:24mm">MHD</th><th class="c" style="width:26mm">Status</th><th class="c" style="width:16mm">✓</th></tr></thead><tbody>
+ ${exp.map(x => `<tr><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td class="c">${fmt(x.mhd)}</td><td class="c ${x.d < 0 ? "warn" : ""}">${x.d < 0 ? "ABGELAUFEN" : `in ${x.d} Tagen`}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Nichts lief ab.</p>"}` : ""}
+ <div class="pl-foot">Nachdruck aus dem Verlauf (Stand der Kontrolle vom ${fmtDateTimeDE(cur.at)}) · Unterschrift: ______________________</div></div>`;
+ } else {
+ const groups = []; rows.forEach(x => { const g = groups[groups.length - 1]; if (g && g.ort === x.ort) g.rows.push(x); else groups.push({ ort: x.ort, rows: [x] }); });
+ let nMiss = 0, nEx = 0, nSoon = 0;
+ const body = groups.map(g => `<tr class="fach"><td colspan="${s.h ? 6 : 4}">${esc(g.ort || "ohne Fach")}</td></tr>` + g.rows.map(x => {
+ const fehlt = Math.max(0, x.soll - x.ist); if (fehlt) nMiss++;
+ let st = ""; if (x.d !== null && x.d < 0) { st = "ABGELAUFEN"; nEx++; } else if (x.d !== null && x.d <= s.w) { st = `in ${x.d} T`; nSoon++; }
+ return `<tr${fehlt || st ? ' class="bad"' : ""}><td>${esc(x.name)}${x.bem ? ` <span style="color:#555">(${esc(x.bem)})</span>` : ""}</td><td class="num">${x.soll}</td><td class="num">${x.ist}</td><td class="num">${fehlt || ""}</td>${s.h ? `<td class="c">${fmt(x.mhd)}</td><td class="c ${st ? "warn" : ""}">${st || (x.mhd ? "ok" : "")}</td>` : ""}</tr>`;
+ }).join("")).join("");
+ html = `<div class="pl-section"><h1>Komplettliste ${esc(fh.name)}</h1>
+ <div class="pl-meta"><span>RW Sassnitz · ${rows.length} Artikel${cur.mode !== "full" ? ` (nur kontrollierte: ${esc(FZ_MODE_LABEL[cur.mode] || cur.mode)})` : ""} · ${nMiss} nicht vollständig${s.h ? ` · ${nEx} abgelaufen · ${nSoon} in ${s.w} Tagen` : ""}</span><span>Stand der Kontrolle ${when}</span></div>
+ <table class="fz-full"><thead><tr><th>Artikel</th><th class="c" style="width:12mm">Soll</th><th class="c" style="width:12mm">Ist</th><th class="c" style="width:12mm">fehlt</th>${s.h ? `<th class="c" style="width:22mm">MHD</th><th class="c" style="width:24mm">Status</th>` : ""}</tr></thead>
+ <tbody>${body}</tbody></table>
+ <div class="pl-foot">Nachdruck aus dem Verlauf · grau hinterlegt = fehlte oder lief ab (bezogen auf den Kontrolltag)</div></div>`;
+ }
+ document.getElementById("print-area").innerHTML = html;
+ document.body.classList.add("printing-list");
+ const done = () => { document.body.classList.remove("printing-list"); window.removeEventListener("afterprint", done); };
+ window.addEventListener("afterprint", done);
+ setTimeout(() => window.print(), 60);
+ }
+
  // ---------- Fahrzeugliste bearbeiten (Apps Script ab 3.3) ----------
  // Stammdaten ändern, Artikel neu einfügen, verschieben, entfernen – jede Änderung wird sofort gespeichert.
  let fe = null;
@@ -7254,10 +7768,10 @@
  async function feOpen(vi) {
  const name = fzData && fzData[vi] ? fzData[vi].name : null;
  if (!name) return;
- const d = LS.get(FZ_DRAFT(name), null);
- if (d && Array.isArray(d.edits) && d.edits.length) {
- if (!confirm(`Für ${name} gibt es eine angefangene Kontrolle (${fmtDateTimeDE(d.at)}).\n\nBeim Bearbeiten der Liste ändern sich Zeilen – der Zwischenstand passt dann nicht mehr und wird verworfen.\n\nZwischenstand verwerfen und Liste bearbeiten?`)) return;
- LS.remove(FZ_DRAFT(name));
+ const d = fzDraftFor(name);
+ if (d && Array.isArray(d.edits) && (d.edits.length || d.gi)) {
+ if (!confirm(`Für ${name} gibt es eine angefangene Kontrolle (${d.device}, ${fmtDateTimeDE(d.at)}).\n\nTipp: Artikel kann man auch direkt in der Kontrolle mit ⇄ verschieben – dann bleibt der Zwischenstand erhalten.\n\nZwischenstand verwerfen und Liste bearbeiten?`)) return;
+ fzDraftDelete(name);
  }
  let info = await getScriptInfo(false).catch(() => null);
  if (!info || !info.json || info.version < 3.3) info = await withLoader("Prüfe das Google-Skript …", "", () => getScriptInfo(true)).catch(() => null);
@@ -7747,7 +8261,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.16-2";
+ const APP_VERSION = "2026.11.25-1";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
@@ -7834,7 +8348,10 @@
  if (av) av.textContent = `Version ${APP_VERSION}`;
  setTimeout(() => checkForUpdate(true), 4000);
  setInterval(() => checkForUpdate(false), 30 * 60000);
- document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(false); });
+ document.addEventListener("visibilitychange", () => {
+ if (document.visibilityState === "visible") { checkForUpdate(false); if (!isLocked()) cloudWizCheck(); }
+ else { try { saveDraftNow(); cloudWizPush(true); if (fz) { fzWriteDraft(); fzCloudPushNow(); } } catch (_) {} } // Handy weggelegt -> Stand nach Google
+ });
 
  // Datei per Drag & Drop
  const zone = document.getElementById("upload-zone");
