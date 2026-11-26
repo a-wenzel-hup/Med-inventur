@@ -1347,6 +1347,15 @@
  .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
  .set-grid label { font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 3px; }
  .excl-btn { margin-left: 4px; color: #b45309; border-color: #f59e0b; font-weight: 700; }
+ .mgr-fach { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: none; padding: 8px 6px 3px; border-bottom: 1px solid var(--border); margin-top: 2px; position: sticky; top: 0; background: var(--card-bg); z-index: 1; }
+ .fe-ort-btns { display: flex; gap: 10px; }
+ @media (max-width: 560px) {
+ #set-overlay .staff-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+ #set-overlay .staff-row .staff-name { grid-column: 1; }
+ #set-overlay .staff-row .staff-mail { grid-column: 1; grid-row: 2; }
+ #set-overlay .staff-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+ }
+ #set-overlay .staff-list-container { max-width: none; }
 </style>
 </head>
 <body>
@@ -1657,7 +1666,7 @@
  <button type="button" class="pbtn pbtn-primary" id="btn-plan-sync" onclick="withLoader('Sichere Fristenplan …', 'in Google Sheets', () => syncPlanningToGoogleSheet(false)).catch(() => {})">☁️ Sichern</button>
  <button type="button" class="pbtn" onclick="refreshPlanningTab(true)">↻ Neu laden</button>
  <button type="button" class="pbtn" onclick="toggleIntervalConfig()">⚙️ Fristen-Regeln</button>
- <button type="button" class="pbtn" onclick="toggleStaffConfig()">👥 Personal</button>
+
  <button type="button" class="pbtn" onclick="window.print()">🖨️ Drucken</button>
  </div>
  </div>
@@ -1750,38 +1759,6 @@
  <div class="danger-zone">
  <span>Alle Fristeinträge auf diesem Gerät leeren (z. B. für ein neues Jahr). Online bleibt alles bis zum nächsten Sichern erhalten.</span>
  <button type="button" class="pbtn pbtn-danger" onclick="resetForm()">🔄 Alle Einträge zurücksetzen</button>
- </div>
- </div>
-
- <div id="staffDrawer" class="config-drawer">
- <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px;">
- <strong style="color: var(--primary); font-size: 10pt;">👥 Zuständige & E-Mail-Erinnerungen:</strong>
- <div style="display: flex; gap: 6px;">
- <button class="btn btn-purple" style="padding: 4px 10px; font-size: 8pt;" onclick="addStaffRow()">➕ Hinzufügen</button>
- <button class="btn btn-teal" style="padding: 4px 10px; font-size: 8pt;" onclick="saveStaffConfig()">Speichern</button>
- </div>
- </div>
- <div class="staff-list-container" id="staffListContainer"></div>
- <div class="remind-box">
- <strong>📧 Erinnerungs-Mails</strong>
- <label class="rm-line"><input type="checkbox" id="rem_on" onchange="renderReminderPreview()"> Automatisch erinnern – an den, der für den Zyklus eingetragen ist</label>
- <label class="rm-line">Wie viele Tage vor dem Stichtag? <input type="text" id="rem_days" placeholder="7, 1" oninput="renderReminderPreview()" style="width: 110px !important;"></label>
- <label class="rm-line"><input type="checkbox" id="rem_late" onchange="renderReminderPreview()"> Am Tag nach dem Stichtag mahnen, wenn der Zyklus noch offen ist</label>
- <div id="rem_preview" class="rm-preview"></div>
- <strong style="margin-top: 6px;">⏳ Verfalls-Warnungen</strong>
- <label class="rm-line">Mail senden an
- <select id="mhd_mode" onchange="renderReminderPreview()" style="width: auto !important; min-width: 230px; height: 34px !important;">
- <option value="aus">– aus –</option>
- <option value="naechster">den Zuständigen des nächsten Zyklus</option>
- <option value="alle">alle mit E-Mail-Adresse</option>
- </select></label>
- <label class="rm-line">Warnen, wenn das MHD in weniger als <input type="text" id="mhd_days" placeholder="30" oninput="renderReminderPreview()" style="width: 70px !important;"> Tagen erreicht ist</label>
- <label class="rm-line"><input type="checkbox" id="mhd_in_rem" onchange="renderReminderPreview()"> In der Prüfungs-Erinnerung die bald ablaufenden Artikel mitschicken</label>
- <div id="mhd_preview" class="rm-preview"></div>
- <div class="rm-line rm-test">Test: <select id="rem_test_who" style="width: auto !important; min-width: 160px; height: 34px !important;"></select>
- <button type="button" class="pbtn pbtn-sm" onclick="sendTestMail()">📨 Test-Erinnerung</button>
- <button type="button" class="pbtn pbtn-sm" onclick="sendTestMail('mhd')">📨 Test-Verfallsliste</button></div>
- <div class="ho-sub">Die Mails verschickt das Google-Skript jeden Morgen (ab Apps Script 2.7, einmal „automatikEinrichten“ ausführen). Jede Erinnerung geht nur einmal raus, erledigte Zyklen bekommen keine. Bei den Verfalls-Warnungen wird jeder Artikel einmal gemeldet, wenn er ins Warnfenster kommt, und noch einmal, wenn er abgelaufen ist – nach einem neuen MHD geht es von vorn los.</div>
  </div>
  </div>
 
@@ -2068,6 +2045,41 @@
  <button type="button" class="btn-action btn-sync" onclick="saveCustomLinks()" style="padding: 6px 12px; font-size: 11.5px;">💾 Links dauerhaft speichern</button>
  </div>
  </div>
+ </div>
+ <div class="set-sec" id="set-staff">
+ <div class="set-h">👥 Personal, E-Mail-Adressen & Erinnerungen</div>
+ <div id="staffDrawer" class="config-drawer active" style="margin-bottom:0;">
+ <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px;">
+ <strong style="color: var(--primary); font-size: 10pt;">Namen & E-Mail-Adressen</strong>
+ <div style="display: flex; gap: 6px;">
+ <button class="btn btn-purple" style="padding: 4px 10px; font-size: 8pt;" onclick="addStaffRow()">➕ Hinzufügen</button>
+ <button class="btn btn-teal" style="padding: 4px 10px; font-size: 8pt;" onclick="saveStaffConfig()">Speichern</button>
+ </div>
+ </div>
+ <div class="staff-list-container" id="staffListContainer"></div>
+ <div class="remind-box">
+ <strong>📧 Erinnerungs-Mails</strong>
+ <label class="rm-line"><input type="checkbox" id="rem_on" onchange="renderReminderPreview()"> Automatisch erinnern – an den, der für den Zyklus eingetragen ist</label>
+ <label class="rm-line">Wie viele Tage vor dem Stichtag? <input type="text" id="rem_days" placeholder="7, 1" oninput="renderReminderPreview()" style="width: 110px !important;"></label>
+ <label class="rm-line"><input type="checkbox" id="rem_late" onchange="renderReminderPreview()"> Am Tag nach dem Stichtag mahnen, wenn der Zyklus noch offen ist</label>
+ <div id="rem_preview" class="rm-preview"></div>
+ <strong style="margin-top: 6px;">⏳ Verfalls-Warnungen</strong>
+ <label class="rm-line">Mail senden an
+ <select id="mhd_mode" onchange="renderReminderPreview()" style="width: auto !important; min-width: 230px; height: 34px !important;">
+ <option value="aus">– aus –</option>
+ <option value="naechster">den Zuständigen des nächsten Zyklus</option>
+ <option value="alle">alle mit E-Mail-Adresse</option>
+ </select></label>
+ <label class="rm-line">Warnen, wenn das MHD in weniger als <input type="text" id="mhd_days" placeholder="30" oninput="renderReminderPreview()" style="width: 70px !important;"> Tagen erreicht ist</label>
+ <label class="rm-line"><input type="checkbox" id="mhd_in_rem" onchange="renderReminderPreview()"> In der Prüfungs-Erinnerung die bald ablaufenden Artikel mitschicken</label>
+ <div id="mhd_preview" class="rm-preview"></div>
+ <div class="rm-line rm-test">Test: <select id="rem_test_who" style="width: auto !important; min-width: 160px; height: 34px !important;"></select>
+ <button type="button" class="pbtn pbtn-sm" onclick="sendTestMail()">📨 Test-Erinnerung</button>
+ <button type="button" class="pbtn pbtn-sm" onclick="sendTestMail('mhd')">📨 Test-Verfallsliste</button></div>
+ <div class="ho-sub">Die Mails verschickt das Google-Skript jeden Morgen (ab Apps Script 2.7, einmal „automatikEinrichten“ ausführen). Jede Erinnerung geht nur einmal raus, erledigte Zyklen bekommen keine. Bei den Verfalls-Warnungen wird jeder Artikel einmal gemeldet, wenn er ins Warnfenster kommt, und noch einmal, wenn er abgelaufen ist – nach einem neuen MHD geht es von vorn los.</div>
+ </div>
+ </div>
+
  </div>
  <div class="set-sec">
  <div class="set-h">🔒 Terminal-PIN ändern</div>
@@ -3541,6 +3553,7 @@
  document.body.style.overflow = "hidden";
  document.getElementById("set-ver").textContent = "Terminal " + APP_VERSION;
  renderPinBox();
+ try { renderStaffManager(); } catch (_) {}
  }
  function closeSettings() {
  document.getElementById("set-overlay").style.display = "none";
@@ -4088,11 +4101,17 @@
  const ghostAfter = showGhost ? (srcOld === 0 ? null : MI()[srcOld - 1]) : undefined;
  let html = "";
  if (showGhost && ghostAfter === null) html += ghostHtml(srcOld);
+ let lastOrt = null; // Fach-/Lagerort-Überschriften, damit man sieht, wo ein Fach anfängt
+ const ortWord = mgr.ctx === "fz" ? "Fach" : "Lagerort";
 
  preview.forEach((it, j) => {
  const isNew = it === NEW_MARK;
  const name = isNew ? (mgr.newDraft.name || "Neuer Artikel") : it.name;
- if (q && !isNew && !normName(name).includes(q)) return;
+ if (q && !isNew && !normName(name).includes(q) && !normName(it.lagerort || "").includes(q)) return;
+ if (!q && !isNew && it !== mgr.source) {
+ const o = String(it.lagerort || "").trim() || `ohne ${ortWord}`;
+ if (o !== lastOrt) { html += `<div class="mgr-fach">📦 ${esc(o)}</div>`; lastOrt = o; }
+ }
  const oldIdx = isNew ? -1 : MI().indexOf(it);
  const cls = ["mgr-row"];
  let tag = "";
@@ -4110,7 +4129,7 @@
  if (mgr.lastChanged && it === mgr.lastChanged) cls.push("pop");
  const tagHtml = tag.startsWith("<span") ? tag : (tag ? `<span class="mgr-tag">${tag}</span>` : "");
  const curTag = (!isNew && it === mgr.current && mgr.mode !== "new" && !mgr.ctx) ? `<span class="mgr-tag cur">📍 hier stehe ich</span>` : "";
- const sub = isNew ? (mgr.newDraft.lagerort || "") : [it.lagerort, it.exklusiv ? "⭐ Exklusiv" : "", it.isNew ? "🆕 neu" : ""].filter(Boolean).join(" · ");
+ const sub = isNew ? (mgr.newDraft.lagerort || "") : [(it === mgr.source || q) && it.lagerort ? `${ortWord}: ${it.lagerort}` : (mgr.ctx === "fz" ? "" : it.lagerort), it.exklusiv ? "⭐ Exklusiv" : "", it.isNew ? "🆕 neu" : ""].filter(Boolean).join(" · ");
  const draggable = mgr.mode !== "new" || isNew;
  html += `<div class="${cls.join(" ")}" data-j="${j}" onclick="mgrTapRow(${j})">
  <span class="mgr-num">${j + 1}</span>
@@ -4888,15 +4907,10 @@
  }
 
  function toggleIntervalConfig() {
- document.getElementById("staffDrawer").classList.remove("active");
  document.getElementById("intervalDrawer").classList.toggle("active");
  }
- function toggleStaffConfig() {
- document.getElementById("intervalDrawer").classList.remove("active");
- const drawer = document.getElementById("staffDrawer");
- drawer.classList.toggle("active");
- if (drawer.classList.contains("active")) renderStaffManager();
- }
+ // Personal & E-Mail-Adressen liegen jetzt in ⚙️ Einstellungen
+ function toggleStaffConfig() { renderPinBox(); }
  function renderStaffManager() {
  const container = document.getElementById("staffListContainer");
  container.innerHTML = "";
@@ -7684,7 +7698,7 @@
  jump.value = String(fz.gi);
  if (fz.gi >= n) { fzSummary(); return; }
  const g = fz.groups[fz.gi];
- body.innerHTML = `<div class="fz-fach"><div><div class="fz-fach-name">${esc(g.ort)}</div><div class="mx-sub">${g.items.length} Artikel · Menge wie Soll? Abgelaufen?</div></div>
+ body.innerHTML = `<div class="fz-fach"><div><div class="fz-fach-name">${esc(g.ort)}${fz.mode === "full" ? ` <button type="button" class="fz-ren" onclick="fzRenameFach()" title="Fach umbenennen" aria-label="Fach umbenennen">✏️</button>` : ""}</div><div class="mx-sub">${g.items.length} Artikel · Menge wie Soll? Abgelaufen?</div></div>
  ${fz.mode !== "mhd" ? `<button type="button" class="pbtn pbtn-sm" onclick="fzAllFull()">✓ Alles vollständig</button>` : ""}</div>` +
  (g.items.length ? g.items.map(i => {
  const it = v.items[i], c = fzCur(it), max = fzNum(it.max), miss = c.bestand < max, chg = fz.edits.has(it.row);
@@ -7952,7 +7966,8 @@
  const curOrt = fz.groups[fz.gi] ? fz.groups[fz.gi].ort : null;
  fz.v = nv; fz.edits = ne; fz.moveI = null;
  fz.groups = fzGroupsFor(nv, fz.mode);
- if (fz.mode === "full") { const k = fz.groups.findIndex(g => g.ort === curOrt); fz.gi = k >= 0 ? k : Math.min(fz.gi, fz.groups.length - 1); }
+ if (fz.mode === "full") { const want = fz.renameTo || curOrt; const k = fz.groups.findIndex(g => g.ort === want); fz.gi = k >= 0 ? k : Math.min(fz.gi, fz.groups.length - 1); }
+ fz.renameTo = null;
  const k = fzData.findIndex(x => x.name === v.name); if (k >= 0) fzData[k] = nv;
  fzCacheSave();
  fzSaveDraft();
@@ -8164,7 +8179,7 @@
  if (o !== cur) {
  cur = o;
  const n = fe.list.filter(y => (String(y.lagerort || "").trim() || "ohne Fach") === o).length;
- html += `<div class="zw-ort fe-ort"><span>${esc(o)} <span>(${n})</span></span><button type="button" class="mx-link" onclick="feNew('', ${esc(JSON.stringify(o === "ohne Fach" ? "" : o))})">➕ hier</button></div>`;
+ html += `<div class="zw-ort fe-ort"><span>${esc(o)} <span>(${n})</span></span><span class="fe-ort-btns"><button type="button" class="mx-link" onclick="feRenameFach(${esc(JSON.stringify(o === "ohne Fach" ? "" : o))})">✏️ Fach umbenennen</button><button type="button" class="mx-link" onclick="feNew('', ${esc(JSON.stringify(o === "ohne Fach" ? "" : o))})">➕ hier</button></span></div>`;
  }
  html += feRow(x);
  });
@@ -8252,6 +8267,31 @@
  fePersist(list, [], info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“ → Pos ${info.to + 1}${esc(extra)}`);
  }
  });
+ }
+ function askFachName(ort, orte) {
+ let to = prompt(`Neuer Name für das Fach „${ort || "ohne Fach"}“:\n(gilt für alle Artikel in diesem Fach)`, ort);
+ if (to === null) return null;
+ to = to.trim().replace(/\s+/g, " ");
+ if (to === ort) return null;
+ const clash = orte.find(o => normName(o) === normName(to) && o !== ort);
+ if (clash && !confirm(`Ein Fach „${clash}“ gibt es schon.\n\nBeide Fächer zusammenlegen? (Die Artikel bleiben an ihrer Stelle in der Liste.)`)) return null;
+ return clash || to;
+ }
+ function feRenameFach(ort) {
+ const to = askFachName(ort, feOrte()); if (to === null) return;
+ const n = fe.list.filter(x => String(x.lagerort || "").trim() === ort).length;
+ const list = fe.list.map(x => String(x.lagerort || "").trim() === ort ? Object.assign({}, x, { lagerort: to }) : x);
+ fePersist(list, [], `✏️ Fach „${esc(ort || "ohne Fach")}“ → „${esc(to)}“ (${n} Artikel)`);
+ }
+ // während der Kontrolle: aktuelles Fach umbenennen
+ function fzRenameFach() {
+ if (!fz || fz.mode !== "full") return;
+ const g = fz.groups[fz.gi]; if (!g) return;
+ const orte = []; fz.v.items.forEach(x => { const o = String(x.ort || "").trim(); if (o && !orte.includes(o)) orte.push(o); });
+ const to = askFachName(g.ort, orte); if (to === null) return;
+ const list = feWork(fz.v).map(x => String(x.lagerort || "").trim() === g.ort ? Object.assign({}, x, { lagerort: to }) : x);
+ fz.renameTo = to;
+ fzApplyListChange(list, `✏️ Fach „${esc(g.ort)}“ → „${esc(to)}“`);
  }
  function feNew(name, ort) {
  openManagerFor({
@@ -8613,7 +8653,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.27-2";
+ const APP_VERSION = "2026.11.27-4";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
