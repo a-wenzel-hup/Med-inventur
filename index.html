@@ -124,9 +124,10 @@
  .main-nav-btn { font-size: 13px; padding: 9px 12px; }
  }
  .lbl-short { display: none; }
- @media (max-width: 640px) {
+ /* Handy & Tablet: kurze Namen, damit nichts abgeschnitten wird */
+ @media (max-width: 1180px) {
  .lbl-long { display: none; }
- .lbl-short { display: inline; }
+ .lbl-short { display: inline; white-space: nowrap; }
  }
  /* 4 Reiter auf dem Handy: Symbol über dem Wort, damit nichts abgeschnitten wird */
  @media (max-width: 520px) {
@@ -1325,6 +1326,27 @@
  .fh-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
  .fz-ren { border: none; background: transparent; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 6px; opacity: .55; font-family: inherit; }
  .fz-ren:hover { opacity: 1; background: rgba(37, 99, 235, 0.08); }
+ /* Startseite: Übersicht & aufgeräumte Aktionen */
+ .lg-dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+ .lg-dash:empty { display: none; }
+ .lg-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card-bg); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+ .lg-h { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+ .lg-big { font-size: 16px; font-weight: 800; color: var(--text-main, inherit); }
+ .lg-next { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 12.5px; }
+ .lg-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+ .lg-actions { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--card-bg); display: flex; flex-direction: column; gap: 8px; }
+ .lg-opt { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; margin: 0 2px; font-weight: 600; }
+ .lg-opt input { width: 18px; height: 18px; flex: none; margin: 0; }
+ .lg-btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 2px; }
+ .lg-btn-row .btn-action { width: 100%; min-height: 40px; justify-content: center; font-size: 13px; }
+ .set-sec { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+ .set-h { font-weight: 800; margin-bottom: 8px; }
+ .set-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+ .set-row label { font-size: 12px; font-weight: 700; width: 100%; }
+ .set-row select { flex: 1; min-width: 180px; height: 38px !important; text-align: left !important; }
+ .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+ .set-grid label { font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 3px; }
+ .excl-btn { margin-left: 4px; color: #b45309; border-color: #f59e0b; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1360,8 +1382,8 @@
  <button type="button" class="main-nav-btn btn-nav-pin" id="dark-toggle-btn" onclick="toggleDarkTheme()" title="Hell/Dunkel">
  🌙
  </button>
- <button type="button" class="main-nav-btn btn-nav-pin" onclick="openPinChangeModal()" title="PIN ändern">
- 🔑
+ <button type="button" class="main-nav-btn btn-nav-pin" id="btn-settings" onclick="openSettings()" title="Einstellungen: Google-Verbindung, Zugangsschlüssel, PIN">
+ ⚙️
  </button>
  </div>
 
@@ -1390,81 +1412,45 @@
  <button type="button" class="btn-action btn-sync" onclick="sortGoogleSheet()">Sortieren</button>
  </div>
 
- <p style="color: var(--text-muted); font-size: 12.5px; margin-bottom: 10px;">
- Tabelle über Google Sheets oder als lokale Datei einlesen:
- </p>
+ <!-- Übersicht: letzte Prüfung + was im Lager abläuft -->
+ <div id="lg-dash" class="lg-dash"></div>
 
- <button type="button" class="btn-main" id="btn-load-gsheet" onclick="loadFromGoogleSheet()" style="width: 100%; min-height: 44px; font-size: 15px; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; gap: 8px;">
+ <div class="lg-actions">
+ <button type="button" class="btn-main" id="btn-load-gsheet" onclick="loadFromGoogleSheet()" style="width: 100%; min-height: 46px; font-size: 15px; display: flex; justify-content: center; align-items: center; gap: 8px;">
  📋 Vollständige Lagerkontrolle
  </button>
- <button type="button" class="btn-action" onclick="openZwPanel()" style="width: 100%; min-height: 38px; justify-content: center; font-size: 13px; margin-bottom: 8px;">🛒 Zwischenbestellung / einzelner Artikel</button>
- <button type="button" class="btn-action" onclick="openMhdPanel()" style="width: 100%; min-height: 38px; justify-content: center; font-size: 13px; margin-bottom: 10px;">⏳ Ablaufende Artikel ansehen & Datum ändern</button>
-
- <div class="options-box" style="margin-bottom: 12px;">
+ <label class="lg-opt" for="chk-reset-on-load">
  <input type="checkbox" id="chk-reset-on-load">
- <label for="chk-reset-on-load" style="margin-bottom:0; cursor:pointer;">
- Bestellmengen beim Laden direkt nullen (für neue Bestandsprüfung / Entwurf)
+ <span>Bestellmengen beim Laden direkt nullen <span class="ho-sub">(für eine neue Bestandsprüfung)</span></span>
  </label>
+ <div class="lg-btn-row">
+ <button type="button" class="btn-action" onclick="openZwPanel()">🛒 Zwischenbestellung / einzelner Artikel</button>
+ <button type="button" class="btn-action" onclick="openMhdPanel()">⏳ Ablaufende Artikel ansehen & Datum ändern</button>
+ </div>
  </div>
 
- <details class="details-accordion" style="margin-bottom: 12px;">
- <summary class="details-summary">
- <span>⚙️ Google Sheets & API-Links konfigurieren</span>
- </summary>
- <div class="details-content">
- <div class="form-group-sm" style="margin-bottom: 8px;">
- <label for="gsheet-url" style="color: #0f9d58; font-weight: 700;">Google Sheets Link (Lesen):</label>
- <input type="text" id="gsheet-url" value="https://docs.google.com/spreadsheets/d/1T78HBf3lpsdhtrJPF1pXsui_gOE-vKF_KxMsJs9GhGM/edit?usp=sharing">
- </div>
-
- <div class="form-group-sm" style="margin-bottom: 8px;">
- <div style="display: flex; justify-content: space-between; align-items: center;">
- <label for="gsheet-api-url" style="color: var(--primary); font-weight: 700;">Apps Script Web-App URL:</label>
- <a href="javascript:void(0)" onclick="testConnection()" style="font-size: 11px; text-decoration: underline; color: var(--primary);">🔍 Verbindung testen</a>
- </div>
- <input type="text" id="gsheet-api-url" value="https://script.google.com/macros/s/AKfycbxEvdXgZTFucpSQfDF83JFLEQ3zyteAOypn0ZPynOrz4jxwaKw-4ziKXCXgsrnU2__x/exec" style="margin-top: 4px;">
- <div id="api-test-status" style="font-size: 11px; font-weight: 700; margin-top: 4px;"></div>
- </div>
-
- <div class="form-group-sm" style="margin-bottom: 8px;">
- <label for="gsheet-api-key" style="color: var(--primary); font-weight: 700;">🔑 Zugangsschlüssel (steht in Code.gs bei API_KEY):</label>
- <div style="display: flex; gap: 6px; margin-top: 4px;">
- <input type="password" id="gsheet-api-key" autocomplete="off" placeholder="RWS-…" style="flex: 1; text-align: left !important;">
- <button type="button" class="btn-action" onclick="const i=document.getElementById('gsheet-api-key'); i.type = i.type === 'password' ? 'text' : 'password';" title="Anzeigen / verbergen">👁</button>
- </div>
- <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Wird nur auf diesem Gerät gespeichert. Ohne richtigen Schlüssel nimmt das Google-Skript nichts an.</div>
- </div>
-
- <div class="form-group-sm" style="margin-bottom: 10px;">
- <label for="gsheet-tab-name" style="font-weight: 700;">Tabellenblatt:</label>
- <input type="text" id="gsheet-tab-name" value="Prüfung Verfallsdatum" style="max-width: 220px;">
- </div>
-
- <div style="display: flex; justify-content: flex-end;">
- <button type="button" class="btn-action btn-sync" onclick="saveCustomLinks()" style="padding: 6px 12px; font-size: 11.5px;">💾 Links dauerhaft speichern</button>
- </div>
- </div>
- </details>
 
  <div id="gsheet-status" style="display: none; font-size: 12px; margin-top: 6px; color: var(--primary); font-weight: 600; text-align: center;">
  ⏳ Lade Daten...
  </div>
 
- <div class="divider">ODER LOKALE DATEI</div>
-
+ <details class="details-accordion lg-local" style="margin-top: 12px;">
+ <summary class="details-summary"><span>📂 Lokale Datei importieren (Excel / CSV)</span></summary>
+ <div class="details-content">
  <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
  <div style="font-size: 22px; margin-bottom: 2px;">📂</div>
  <strong style="font-size: 13px;">Excel- (.xlsx) oder CSV-Datei wählen</strong>
  <p style="color: var(--text-muted); font-size: 11px; margin: 2px 0 0 0;">Tippen oder Datei hierher ziehen</p>
  <input type="file" id="file-input" accept=".xlsx, .xls, .csv" style="display: none;" onchange="loadFile(this.files[0])">
  </div>
-
- <div class="app-version" id="app-version"></div>
-
  <div id="sheet-picker-row" style="display: none; margin-top: 10px;">
  <label for="sheet-select" style="font-size: 12px;">Tabellenblatt wählen:</label>
  <select id="sheet-select" onchange="switchSheet(this.value)"></select>
  </div>
+ </div>
+ </details>
+
+ <div class="app-version" id="app-version"></div>
  </div>
 
  <div id="screen-wizard" style="display: none;">
@@ -2040,6 +2026,57 @@
  <div class="mx-foot fz-foot" id="fz-foot"></div>
  </div>
 </div>
+<div id="set-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) closeSettings()">
+ <div class="sheet mx-sheet" role="dialog" aria-label="Einstellungen">
+ <div class="sheet-head">
+ <strong>⚙️ Einstellungen</strong>
+ <button type="button" class="sheet-close" onclick="closeSettings()" aria-label="Schließen">✕</button>
+ </div>
+ <div class="mx-body">
+ <div class="set-sec">
+ <div class="set-h">🔗 Verbindung zu Google</div>
+ <div class="details-content">
+ <div class="form-group-sm" style="margin-bottom: 8px;">
+ <label for="gsheet-url" style="color: #0f9d58; font-weight: 700;">Google Sheets Link (Lesen):</label>
+ <input type="text" id="gsheet-url" value="https://docs.google.com/spreadsheets/d/1T78HBf3lpsdhtrJPF1pXsui_gOE-vKF_KxMsJs9GhGM/edit?usp=sharing">
+ </div>
+
+ <div class="form-group-sm" style="margin-bottom: 8px;">
+ <div style="display: flex; justify-content: space-between; align-items: center;">
+ <label for="gsheet-api-url" style="color: var(--primary); font-weight: 700;">Apps Script Web-App URL:</label>
+ <a href="javascript:void(0)" onclick="testConnection()" style="font-size: 11px; text-decoration: underline; color: var(--primary);">🔍 Verbindung testen</a>
+ </div>
+ <input type="text" id="gsheet-api-url" value="https://script.google.com/macros/s/AKfycbxEvdXgZTFucpSQfDF83JFLEQ3zyteAOypn0ZPynOrz4jxwaKw-4ziKXCXgsrnU2__x/exec" style="margin-top: 4px;">
+ <div id="api-test-status" style="font-size: 11px; font-weight: 700; margin-top: 4px;"></div>
+ </div>
+
+ <div class="form-group-sm" style="margin-bottom: 8px;">
+ <label for="gsheet-api-key" style="color: var(--primary); font-weight: 700;">🔑 Zugangsschlüssel (steht in Code.gs bei API_KEY):</label>
+ <div style="display: flex; gap: 6px; margin-top: 4px;">
+ <input type="password" id="gsheet-api-key" autocomplete="off" placeholder="RWS-…" style="flex: 1; text-align: left !important;">
+ <button type="button" class="btn-action" onclick="const i=document.getElementById('gsheet-api-key'); i.type = i.type === 'password' ? 'text' : 'password';" title="Anzeigen / verbergen">👁</button>
+ </div>
+ <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Wird nur auf diesem Gerät gespeichert. Ohne richtigen Schlüssel nimmt das Google-Skript nichts an.</div>
+ </div>
+
+ <div class="form-group-sm" style="margin-bottom: 10px;">
+ <label for="gsheet-tab-name" style="font-weight: 700;">Tabellenblatt:</label>
+ <input type="text" id="gsheet-tab-name" value="Prüfung Verfallsdatum" style="max-width: 220px;">
+ </div>
+
+ <div style="display: flex; justify-content: flex-end;">
+ <button type="button" class="btn-action btn-sync" onclick="saveCustomLinks()" style="padding: 6px 12px; font-size: 11.5px;">💾 Links dauerhaft speichern</button>
+ </div>
+ </div>
+ </div>
+ <div class="set-sec">
+ <div class="set-h">🔒 Terminal-PIN ändern</div>
+ <div id="pin-set-box"></div>
+ </div>
+ </div>
+ <div class="mx-foot"><span class="ho-sub" id="set-ver"></span><button type="button" class="pbtn" onclick="closeSettings()">Schließen</button></div>
+ </div>
+</div>
 <div id="fh-overlay" class="sheet-overlay" style="display: none;" onclick="if (event.target === this) fhClose()">
  <div class="sheet mx-sheet" role="dialog" aria-label="Verlauf der Fahrzeugkontrollen">
  <div class="sheet-head">
@@ -2386,6 +2423,8 @@
  setTimeout(() => runNameCheck(false), 1500); // Hintergrund-Prüfung (roter Punkt)
  setTimeout(() => { try { fzPrefetch(); } catch (_) {} }, 2500); // Fahrzeuge schon mal im Hintergrund laden
  setTimeout(() => { cloudWizCheck(); }, 800); // begonnene Prüfung von einem anderen Gerät?
+ renderLagerDash();
+ setTimeout(() => { if (!allItems.length) stockRefresh().then(renderLagerDash); renderLagerDash(); }, 1200); // Startseite: was läuft im Lager ab
  if (/verfall/i.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); switchTab("planning"); setTimeout(openMhdPanel, 300); }
  } else {
  errorEl.innerText = "Falsche PIN. Zugriff verweigert.";
@@ -2603,7 +2642,7 @@
  }
  if (info.json && info.keyRequired && !info.keyOk) {
  scriptInfo = null;
- throw new Error("Der 🔑 Zugangsschlüssel fehlt oder ist falsch. Bitte unter „⚙️ Google Sheets & API-Links“ eintragen (steht in Code.gs bei API_KEY). Es wurde NICHTS gespeichert.");
+ throw new Error("Der 🔑 Zugangsschlüssel fehlt oder ist falsch. Bitte unter „⚙️ Einstellungen“ (oben rechts) eintragen (steht in Code.gs bei API_KEY). Es wurde NICHTS gespeichert.");
  }
  if (!info.json) {
  // Das alte Script (vor 2.0) ordnet über die Pos-Nummer zu – nach einem Verschieben im Terminal
@@ -2843,7 +2882,8 @@
  return true;
  }
 
- function parseUnifiedMatrix(matrix) {
+ // Reines Einlesen der Prüfliste (ohne Seiteneffekte) – genutzt von der Prüfung und der Startseiten-Übersicht
+ function parseStockMatrix(matrix, shouldResetQuantities) {
  const items = [];
  let hdr = -1, bestScore = 0, bestIdx = 0;
  const keywords = ["pos", "material", "produkt", "min", "soll", "max", "bestand", "bestell", "lager", "mhd", "verfall", "exklusiv"];
@@ -2898,7 +2938,6 @@
  });
  detected.add("pos"); detected.add("name");
 
- const shouldResetQuantities = document.getElementById("chk-reset-on-load").checked;
  const itemRows = [];
 
  for (let r = hdr + 1; r < matrix.length; r++) {
@@ -2938,14 +2977,21 @@
  });
  }
 
- if (items.length === 0) { alert("Es konnten keine Artikelzeilen gefunden werden."); return; }
  // Warnschwelle aus der Tabelle übernehmen ("Warnung Ablaufdatum erreicht in: 30")
- mhdWarnDays = 30;
+ let warnDays = 30;
  for (let r = 0; r < hdr; r++) {
  const row = matrix[r] || [];
  const wi = row.findIndex(c => /warnung/i.test(String(c || "")));
- if (wi >= 0) { const n = row.slice(wi + 1).find(c => c !== "" && !isNaN(c)); if (n !== undefined) mhdWarnDays = Number(n); }
+ if (wi >= 0) { const n = row.slice(wi + 1).find(c => c !== "" && !isNaN(c)); if (n !== undefined) warnDays = Number(n); }
  }
+ return { items, cm, detected, hdr, itemRows, warnDays };
+ }
+ function parseUnifiedMatrix(matrix) {
+ const P = parseStockMatrix(matrix, document.getElementById("chk-reset-on-load").checked);
+ const { items, cm, detected, hdr, itemRows } = P;
+ if (items.length === 0) { alert("Es konnten keine Artikelzeilen gefunden werden."); return; }
+ mhdWarnDays = P.warnDays;
+ stockSnapSave(items, P.warnDays);
  activeSheetName = activeSheetName || "Prüfung Verfallsdatum";
  allItems = applyTerminalOrder(items);
  colMap = cm;
@@ -2957,7 +3003,7 @@
  deletedOffsets = [];
  layoutDirty = false;
  markSynced();
- if (shouldResetQuantities) itemsDirty = true;
+ if (document.getElementById("chk-reset-on-load").checked) itemsDirty = true;
  allItems.forEach(it => { it.meldetext = computeMeldetext(it.mhd).text; });
  updateFilterCounts();
  activeFilter = "all";
@@ -3408,6 +3454,7 @@
  }
  function clearDraft() { clearTimeout(draftTimer); LS.remove(KEY_DRAFT); }
  function updateDraftBox() {
+ try { renderLagerDash(); } catch (_) {}
  const d = LS.get(KEY_DRAFT, null);
  const box = document.getElementById("draft-box");
  const cloud = cloudWizOffer(d);
@@ -3478,6 +3525,216 @@
  clearDraft();
  cloudWizDelete();
  updateDraftBox();
+ }
+
+ // =========================================================================
+ // EINSTELLUNGEN (⚙️ oben rechts): Google-Verbindung, Zugangsschlüssel, Terminal-PIN
+ // =========================================================================
+ function openSettings() {
+ document.getElementById("set-overlay").style.display = "flex";
+ document.body.style.overflow = "hidden";
+ document.getElementById("set-ver").textContent = "Terminal " + APP_VERSION;
+ renderPinBox();
+ }
+ function closeSettings() {
+ document.getElementById("set-overlay").style.display = "none";
+ document.body.style.overflow = "";
+ }
+ let pinFlow = { sent: null, busy: false };
+ function pinRecipients() {
+ return Object.keys(runtimeConfig).filter(k => k.startsWith("mail::") && String(runtimeConfig[k]).includes("@")).map(k => ({ name: k.slice(6), mail: String(runtimeConfig[k]) }));
+ }
+ function maskMail(a) { const p = String(a).split("@"); return p[0].slice(0, 2) + "•••@" + (p[1] || ""); }
+ function renderPinBox() {
+ const box = document.getElementById("pin-set-box"); if (!box) return;
+ const rec = pinRecipients();
+ if (!rec.length) { box.innerHTML = `<div class="ho-sub">Zum Ändern der PIN wird ein Code per E-Mail verschickt. Dafür muss in der Fristenplanung bei „E-Mail-Adressen“ mindestens eine Adresse hinterlegt sein.</div>`; return; }
+ box.innerHTML = `<div class="ho-sub" style="margin-bottom:8px;">Die PIN gilt für <strong>alle Geräte</strong>. Geändert werden kann sie nur mit einem Code, der an eine hinterlegte Lager-Adresse geht.</div>
+ <div class="set-row"><label for="pin-rec">Code schicken an</label>
+ <select id="pin-rec">${rec.map(r => `<option value="${esc(r.name)}">${esc(r.name)} – ${esc(maskMail(r.mail))}</option>`).join("")}</select>
+ <button type="button" class="pbtn" id="pin-send" onclick="pinSendCode()">📧 Code senden</button></div>
+ <div id="pin-step2" style="display:${pinFlow.sent ? "block" : "none"};">
+ <div class="ho-sub" id="pin-sent-info" style="margin: 6px 0;">${pinFlow.sent ? `Code an ${esc(pinFlow.sent)} geschickt (15 Minuten gültig).` : ""}</div>
+ <div class="set-grid">
+ <div><label for="pin-code">Code aus der E-Mail</label><input type="text" id="pin-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"></div>
+ <div><label for="pin-new1">Neue PIN</label><input type="password" id="pin-new1" inputmode="numeric" maxlength="12" placeholder="mind. 4 Ziffern"></div>
+ <div><label for="pin-new2">Neue PIN wiederholen</label><input type="password" id="pin-new2" inputmode="numeric" maxlength="12"></div>
+ </div>
+ <button type="button" class="pbtn pbtn-primary" style="margin-top:8px;" onclick="pinApply()">🔒 PIN ändern</button>
+ </div>
+ <div id="pin-msg" class="ho-sub" style="font-weight:700; margin-top:6px;"></div>`;
+ }
+ async function pinNeed36() {
+ let info = await getScriptInfo(false).catch(() => null);
+ if (!info || !info.json || info.version < 3.6) info = await getScriptInfo(true).catch(() => null);
+ if (!info || !info.json || info.version < 3.6) { pinMsg(`Dafür braucht das Google-Skript Version 3.6${info && info.version ? ` (läuft: ${info.version})` : ""}.`, true); return false; }
+ return true;
+ }
+ function pinMsg(t, bad) { const el = document.getElementById("pin-msg"); if (el) { el.textContent = t; el.style.color = bad ? "var(--danger)" : "var(--success)"; } }
+ async function pinSendCode() {
+ if (pinFlow.busy) return;
+ const name = document.getElementById("pin-rec").value;
+ if (!(await pinNeed36())) return;
+ pinFlow.busy = true;
+ try {
+ const r = await withLoader("Schicke den Code …", name, () => postToScript({ action: "PIN_CODE", name }), false);
+ pinFlow.sent = r.sentTo || name;
+ renderPinBox();
+ pinMsg("📧 Code verschickt – bitte ins Postfach schauen.", false);
+ setTimeout(() => { const c = document.getElementById("pin-code"); if (c) c.focus(); }, 50);
+ } catch (e) { pinMsg(e.message, true); }
+ pinFlow.busy = false;
+ }
+ async function pinApply() {
+ const code = document.getElementById("pin-code").value.trim();
+ const p1 = document.getElementById("pin-new1").value.trim(), p2 = document.getElementById("pin-new2").value.trim();
+ if (!/^\d{6}$/.test(code)) { pinMsg("Bitte den 6-stelligen Code aus der E-Mail eingeben.", true); return; }
+ if (!/^\d{4,12}$/.test(p1)) { pinMsg("Die PIN muss aus 4 bis 12 Ziffern bestehen.", true); return; }
+ if (p1 !== p2) { pinMsg("Die beiden PINs stimmen nicht überein.", true); return; }
+ const hash = await computeSha256(p1);
+ try {
+ await withLoader("Ändere die PIN …", "", () => postToScript({ action: "PIN_SET", code, hash }), false);
+ } catch (e) { pinMsg(e.message, true); return; }
+ LS.setRaw("rw_sassnitz_custom_pin_hash", hash);
+ pinFlow.sent = null;
+ renderPinBox();
+ pinMsg("✅ Neue PIN gespeichert – gilt ab sofort auf allen Geräten.", false);
+ }
+ // gemeinsame PIN beim Start holen (die anderen Geräte übernehmen sie so automatisch)
+ async function pinSync() {
+ if (!getApiUrl() || !getApiKey()) return;
+ try { const r = await postToScript({ action: "GET_PIN" }); if (r && r.pinHash) LS.setRaw("rw_sassnitz_custom_pin_hash", r.pinHash); } catch (_) {}
+ }
+
+ // =========================================================================
+ // STARTSEITE: Übersicht letzte Prüfung + was im Lager abläuft
+ // =========================================================================
+ const KEY_STOCKSNAP = "rw_sassnitz_stock_snap";
+ function stockSnapSave(items, warnDays) {
+ try {
+ const mhd = items.filter(i => i.mhd).map(i => [i.name, i.lagerort || "", i.mhd]);
+ LS.set(KEY_STOCKSNAP, { at: new Date().toISOString(), warn: warnDays || 30, n: items.length, mhd });
+ } catch (_) {}
+ setTimeout(renderLagerDash, 0);
+ }
+ let stockRefreshing = false;
+ async function stockRefresh() {
+ // im Hintergrund, ohne die Prüfung anzufassen
+ if (stockRefreshing || !getSheetId()) return;
+ stockRefreshing = true;
+ try {
+ const tabName = (LS.getRaw("saved_gsheet_tab") || document.getElementById("gsheet-tab-name").value || "Prüfung Verfallsdatum").trim();
+ const input = document.getElementById("gsheet-url").value.trim();
+ const matrix = await fetchSheetMatrix(getSheetId(), tabName, input.match(/[?&#]gid=([0-9]+)/));
+ const P = parseStockMatrix(matrix, false);
+ if (P.items.length) stockSnapSave(P.items, P.warnDays);
+ } catch (_) {}
+ stockRefreshing = false;
+ }
+ function nextCycleInfo() {
+ const t = new Date(); t.setHours(0, 0, 0, 0);
+ for (const row of allScheduleData) {
+ const st = runtimeAuditState[row.key] || {};
+ if (st.done_date && st.chk_verfall && st.sign) continue;
+ const ex = calculateExactDeadlineDate(row.year, row.monthIdx, row.cat, row.isSpecialDec, runtimeConfig);
+ const m = String(ex || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (!m) continue;
+ const diff = Math.round((new Date(+m[3], +m[2] - 1, +m[1]) - t) / 86400000);
+ if (diff < -30) continue;
+ return { row, date: ex, diff, person: st.person || row.defaultPerson };
+ }
+ return null;
+ }
+ function renderLagerDash() {
+ const el = document.getElementById("lg-dash"); if (!el) return;
+ const o = orderHistory && orderHistory[0];
+ const nc = nextCycleInfo();
+ // Karte 1: letzte Bestandsprüfung
+ let c1 = `<div class="lg-card"><div class="lg-h">📋 Letzte Bestandsprüfung</div>`;
+ if (o) {
+ const pos = o.items.filter(i => Number(i.qty) > 0), excl = pos.filter(i => i.exklusiv).length;
+ const units = pos.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+ const sent = isOrderSent(o), listDone = !!(o.handover);
+ c1 += `<div class="lg-big">${fmtDateDE(o.date || o.ts.slice(0, 10))} <span class="mx-sub">· ${esc(o.cycleLabel || "")}</span></div>
+ <div class="mx-sub">${esc(o.person || "")}${o.sign ? ` (${esc(o.sign)})` : ""}</div>
+ <div class="fz-badges" style="margin-top:6px;">
+ <span class="mx-badge">${pos.length} Pos. · ${units} Stk.</span>
+ ${excl ? `<span class="mx-badge st-orange">⭐ ${excl} per E-Mail</span>` : ""}
+ <button type="button" class="mx-badge fz-badge-btn ${listDone ? "st-ok" : "st-orange"}" onclick="switchTab('planning')">${listDone ? "✅ Bestellliste erstellt" : "📄 Bestellliste noch offen"} ›</button>
+ <button type="button" class="mx-badge fz-badge-btn ${sent ? "st-ok" : "st-orange"}" onclick="switchTab('stats')">${sent ? "📨 raus" : "📨 noch nicht raus"} ›</button>
+ ${nameCheck.issues.length ? `<button type="button" class="mx-badge st-red fz-badge-btn" onclick="switchTab('planning')">❗ ${nameCheck.issues.length} aufgefallen ›</button>` : ""}
+ </div>`;
+ } else c1 += `<div class="mx-sub">Noch keine Bestellung im Terminal.</div>`;
+ if (nc) {
+ const rel = nc.diff < 0 ? `<span style="color:var(--danger);font-weight:700;">${-nc.diff} Tage überfällig</span>` : nc.diff === 0 ? `<strong>heute</strong>` : `in ${nc.diff} Tagen`;
+ c1 += `<div class="lg-next">⏭ Nächste: <strong>${esc(nc.row.month)}</strong> · ${esc(nc.date)} (${rel}) · ${esc(nc.person || "")}</div>`;
+ }
+ c1 += `</div>`;
+ // Karte 2: was im Lager abläuft
+ const snap = LS.get(KEY_STOCKSNAP, null);
+ let c2 = `<div class="lg-card"><div class="lg-h">⏳ Läuft im Lager ab</div>`;
+ if (snap && Array.isArray(snap.mhd)) {
+ const w = snap.warn || 30;
+ const list = snap.mhd.map(x => ({ name: x[0], ort: x[1], mhd: x[2], d: mhdDiffDays(x[2]) })).filter(x => x.d !== null).sort((a, b) => a.d - b.d);
+ const due = list.filter(x => x.d <= w), ex = due.filter(x => x.d < 0).length;
+ const short = iso => { const p = String(iso).split("-"); return `${p[2]}.${p[1]}.${String(p[0]).slice(2)}`; };
+ c2 += `<div class="fz-badges">${ex ? `<span class="mx-badge st-red">⚠️ ${ex} abgelaufen</span>` : ""}${due.length - ex ? `<span class="mx-badge st-orange">⏰ ${due.length - ex} in ${w} Tagen</span>` : ""}${due.length ? "" : `<span class="mx-badge st-ok">✓ nichts in ${w} Tagen</span>`}</div>`;
+ const show = (due.length ? due : list).slice(0, 5);
+ c2 += show.map(x => `<div class="fz-exp-item${x.d < 0 ? " ex" : ""}"><span class="n">${esc(x.name)}${x.ort ? ` <span class="mx-sub">· ${esc(x.ort)}</span>` : ""}</span><span class="d">${x.d < 0 ? `abgelaufen ${short(x.mhd)}` : `${short(x.mhd)} · ${x.d === 0 ? "heute" : x.d + " T"}`}</span></div>`).join("");
+ if (due.length > 5) c2 += `<div class="fz-exp-more">+ ${due.length - 5} weitere</div>`;
+ c2 += `<div class="lg-foot"><span class="mx-sub">Stand ${fmtDateTimeDE(snap.at)}${stockRefreshing ? " · aktualisiere …" : ""}</span><button type="button" class="pbtn pbtn-sm" onclick="openMhdPanel()">Alle ansehen ›</button></div>`;
+ } else c2 += `<div class="mx-sub">${stockRefreshing ? "Lade aus Google …" : "Noch kein Stand – erscheint nach dem ersten Laden."}</div>`;
+ c2 += `</div>`;
+ el.innerHTML = c1 + c2;
+ }
+
+ // =========================================================================
+ // FEHLT IN DER BESTELLLISTE -> mit einem Tipp zum Spezialartikel (⭐ Exklusiv) machen
+ // Die Bestellung bekommt den Artikel in die E-Mail-Liste, und in der Prüfliste wird er
+ // als Exklusiv markiert, damit er künftig automatisch per E-Mail bestellt wird.
+ // =========================================================================
+ async function markExclusive(orderId, name) {
+ const o = orderHistory.find(x => String(x.id) === String(orderId));
+ if (!o) { showToast("Bestellung nicht gefunden.", "warn"); return; }
+ if (!confirm(`„${name}“ zum Spezialartikel (⭐ Exklusiv) machen?\n\n• steht dann bei dieser Bestellung mit in der Liste der Spezialartikel (wie die anderen ⭐-Artikel)\n• wird in der Prüfliste als Exklusiv markiert – auch bei künftigen Bestellungen`)) return;
+ const n = normName(name);
+ o.items.forEach(i => { if (normName(i.name) === n) i.exklusiv = true; });
+ o.hoU = Date.now();
+ saveHistoryLocal();
+ let masterOk = true, orderOk = true;
+ await withLoader("Markiere als Spezialartikel …", name, async () => {
+ try { await sendOrderToCloud(o); } catch (_) { orderOk = false; }
+ try { masterOk = await setMasterExclusive(name); } catch (_) { masterOk = false; }
+ }, false);
+ if (ho && ho.order === o) renderHandover();
+ nameCheck.at = 0; runNameCheck(true);
+ if (activeTab === "planning") initTable();
+ showToast(`⭐ „${esc(name)}“ ist jetzt Spezialartikel${masterOk ? "" : " – ⚠️ in der Prüfliste nicht gefunden, dort bitte selbst „Exklusiv“ setzen"}${orderOk ? "" : " · Bestellung nur lokal gespeichert"}`, masterOk && orderOk ? "ok" : "warn", 7000);
+ }
+ async function setMasterExclusive(name) {
+ const n = normName(name);
+ if (allItems.length && !mhdTempSession) { // Prüfung läuft gerade -> dort setzen, wird mitgespeichert
+ const it = allItems.find(i => normName(i.name) === n);
+ if (!it) return false;
+ if (!it.exklusiv) { it.exklusiv = true; markUnsynced(); await syncItemsToCloud(); }
+ return true;
+ }
+ mhdTempSession = true; draftSuppressed = true;
+ try {
+ const sheetId = getSheetId(); if (!sheetId) return false;
+ const tabName = (LS.getRaw("saved_gsheet_tab") || document.getElementById("gsheet-tab-name").value || "Prüfung Verfallsdatum").trim();
+ const input = document.getElementById("gsheet-url").value.trim();
+ const matrix = await fetchSheetMatrix(sheetId, tabName, input.match(/[?&#]gid=([0-9]+)/));
+ const keepTab = activeTab;
+ const chk = document.getElementById("chk-reset-on-load"), was = chk.checked; chk.checked = false;
+ try { activeSheetName = tabName; rawMatrix = matrix; workbook = null; activeSheet = null; parseUnifiedMatrix(matrix); }
+ finally { chk.checked = was; }
+ document.getElementById("screen-wizard").style.display = "none"; document.getElementById("screen-upload").style.display = "block";
+ switchTab(keepTab);
+ const it = allItems.find(i => normName(i.name) === n);
+ if (!it) return false;
+ if (!it.exklusiv) { it.exklusiv = true; markUnsynced(); await syncItemsToCloud(); }
+ return true;
+ } finally { endMhdTempSession(); }
  }
 
  // =========================================================================
@@ -6417,6 +6674,9 @@
  // ---------------------------------------------------------------------
  // ABGLEICH Prüfliste ↔ Bestellliste ↔ Hauptlager-Datei – reine Kontrolle
  // ---------------------------------------------------------------------
+ function exclBtn(orderId, name) {
+ return `<button type="button" class="mgr-mini excl-btn" data-o="${esc(String(orderId))}" data-n="${esc(name)}" onclick="markExclusive(this.dataset.o, this.dataset.n)">⭐ Zum Spezialartikel machen</button>`;
+ }
  function renderCrossCheck(o, m) {
  const pairs = sheetMapPairs; // braucht Apps Script ab 2.4 (liest eure Formeln)
  const inFile = name => !m || m.articles.some(a => normName(a.name) === normName(name) || hlNorm(a.name) === hlNorm(name));
@@ -6424,7 +6684,7 @@
  if (pairs) {
  const linked = new Set(pairs.map(p => normName(p.name)));
  o.items.filter(i => Number(i.qty) > 0 && !i.exklusiv && !linked.has(normName(i.name)))
- .forEach(i => issues.push({ t: "fehlt", txt: `<strong>${i.qty}× ${esc(i.name)}</strong> – bestellt, hat aber <u>keine Zeile</u> in eurem Reiter „Bestellliste“ → kommt NICHT in die Excel. Als Exklusiv markieren oder in der Bestellliste ergänzen.` }));
+ .forEach(i => issues.push({ t: "fehlt", txt: `<strong>${i.qty}× ${esc(i.name)}</strong> – bestellt, hat aber <u>keine Zeile</u> in eurem Reiter „Bestellliste“ → kommt NICHT in die Excel. ${exclBtn(o.id, i.name)}` }));
  o.items.filter(i => i.exklusiv && linked.has(normName(i.name)))
  .forEach(i => issues.push({ t: "excl", txt: `<strong>${esc(i.name)}</strong> ist Exklusiv, steht aber auch in der „Bestellliste“ – wird nur per E-Mail bestellt, nicht doppelt.` }));
  }
@@ -6465,7 +6725,7 @@
  if (last && sheetMapPairs) {
  const linked = new Set(sheetMapPairs.map(p => normName(p.name)));
  last.items.filter(i => Number(i.qty) > 0 && !i.exklusiv && !linked.has(normName(i.name))).forEach(i =>
- issues.push(`<strong>${esc(i.name)}</strong> wurde bestellt, hat aber keine Zeile in eurer Bestellliste.`));
+ issues.push(`<strong>${esc(i.name)}</strong> wurde bestellt, hat aber keine Zeile in eurer Bestellliste. ${exclBtn(last.id, i.name)}`));
  last.items.filter(i => i.exklusiv && linked.has(normName(i.name))).forEach(i =>
  issues.push(`<strong>${esc(i.name)}</strong> ist Exklusiv, steht aber auch in der Bestellliste.`));
  }
@@ -6477,6 +6737,7 @@
  renderNameAlert();
  }
  function renderNameAlert() {
+ try { renderLagerDash(); } catch (_) {}
  const n = nameCheck.issues.length;
  const tabBtn = document.getElementById("btn-tab-planning");
  if (tabBtn) { tabBtn.classList.toggle("has-alert", n > 0); tabBtn.title = n ? `${n} Auffälligkeit(en) bei Namen/Bestellliste` : ""; }
@@ -8298,7 +8559,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.26-1";
+ const APP_VERSION = "2026.11.26-3";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
@@ -8381,6 +8642,7 @@
 
  loadPlanningLocal();
  updateDraftBox();
+ pinSync(); // gemeinsame PIN (ab Skript 3.6) schon vor dem Entsperren holen
  const av = document.getElementById("app-version");
  if (av) av.textContent = `Version ${APP_VERSION}`;
  setTimeout(() => checkForUpdate(true), 4000);
