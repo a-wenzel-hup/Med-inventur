@@ -1347,7 +1347,7 @@
  .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
  .set-grid label { font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 3px; }
  .excl-btn { margin-left: 4px; color: #b45309; border-color: #f59e0b; font-weight: 700; }
- .mgr-fach { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: none; padding: 8px 6px 3px; border-bottom: 1px solid var(--border); margin-top: 2px; position: sticky; top: 0; background: var(--card-bg); z-index: 1; }
+ .mgr-fach { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: none; padding: 8px 6px 3px; border-bottom: 1px solid var(--border); margin-top: 2px; background: var(--card-bg); }
  .fe-ort-btns { display: flex; gap: 10px; }
  @media (max-width: 560px) {
  #set-overlay .staff-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
@@ -1360,6 +1360,19 @@
  .mgr-ghost-btn:hover { filter: brightness(0.97); }
  .mgr-fach.tap { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
  .mgr-fach-hint { font-weight: 600; color: var(--text-muted); font-size: 10px; }
+ .mgr-endslot { font-size: 11.5px; font-weight: 700; color: var(--primary); border: 1.5px dashed var(--primary); border-radius: 8px; padding: 6px 10px; margin: 4px 0 2px; cursor: pointer; text-align: center; opacity: .75; }
+ .mgr-endslot:hover { opacity: 1; background: rgba(37, 99, 235, 0.06); }
+ .mgr-list .mgr-fach.tap:hover { background: rgba(37, 99, 235, 0.06); }
+ .mgr-fach-new { color: #16a34a; border-bottom-color: #16a34a; }
+ details.set-sec > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 0; }
+ details.set-sec > summary::-webkit-details-marker { display: none; }
+ details.set-sec > summary::after { content: "▸"; margin-left: auto; color: var(--text-muted); transition: transform .15s; }
+ details.set-sec[open] > summary::after { transform: rotate(90deg); }
+ details.set-sec[open] > summary { margin-bottom: 10px; }
+ .set-sub { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+ .cl-ver { margin-bottom: 10px; }
+ .cl-h { font-weight: 800; font-size: 13px; }
+ .cl-ver ul { margin: 4px 0 0 18px; padding: 0; font-size: 12.5px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -2014,8 +2027,8 @@
  <button type="button" class="sheet-close" onclick="closeSettings()" aria-label="Schließen">✕</button>
  </div>
  <div class="mx-body">
- <div class="set-sec">
- <div class="set-h">🔗 Verbindung zu Google</div>
+ <details class="set-sec">
+ <summary class="set-h">🔗 Verbindung zu Google <span class="set-sub">Tabellen-Link, Skript-Adresse, Zugangsschlüssel</span></summary>
  <div class="details-content">
  <div class="form-group-sm" style="margin-bottom: 8px;">
  <label for="gsheet-url" style="color: #0f9d58; font-weight: 700;">Google Sheets Link (Lesen):</label>
@@ -2049,9 +2062,9 @@
  <button type="button" class="btn-action btn-sync" onclick="saveCustomLinks()" style="padding: 6px 12px; font-size: 11.5px;">💾 Links dauerhaft speichern</button>
  </div>
  </div>
- </div>
- <div class="set-sec" id="set-staff">
- <div class="set-h">👥 Personal, E-Mail-Adressen & Erinnerungen</div>
+ </details>
+ <details class="set-sec" id="set-staff">
+ <summary class="set-h">👥 Personal, E-Mail-Adressen & Erinnerungen <span class="set-sub">wer zuständig ist, wer Mails bekommt</span></summary>
  <div id="staffDrawer" class="config-drawer active" style="margin-bottom:0;">
  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px;">
  <strong style="color: var(--primary); font-size: 10pt;">Namen & E-Mail-Adressen</strong>
@@ -2084,11 +2097,15 @@
  </div>
  </div>
 
- </div>
- <div class="set-sec">
- <div class="set-h">🔒 Terminal-PIN ändern</div>
+ </details>
+ <details class="set-sec">
+ <summary class="set-h">🔒 Terminal-PIN ändern <span class="set-sub">nur mit Code per E-Mail</span></summary>
  <div id="pin-set-box"></div>
- </div>
+ </details>
+ <details class="set-sec">
+ <summary class="set-h">📜 Was ist neu? <span class="set-sub">Änderungen von Version zu Version</span></summary>
+ <div id="set-changelog"></div>
+ </details>
  </div>
  <div class="mx-foot"><span class="ho-sub" id="set-ver"></span><button type="button" class="pbtn" onclick="closeSettings()">Schließen</button></div>
  </div>
@@ -2112,6 +2129,7 @@
  <div class="mx-tools">
  <input type="search" id="fe-search" placeholder="🔍 Artikel oder Fach suchen …" oninput="if (fe) { fe.sel = null; fe.edit = null; } feRender()" style="flex: 1; height: 40px !important; text-align: left !important;">
  <button type="button" class="pbtn" onclick="feMove(null)" title="Artikel verschieben oder tauschen">↕️ Reihenfolge</button>
+ <button type="button" class="pbtn" onclick="feNewFach()" title="Neues Fach mit seinem ersten Artikel anlegen">➕ Neues Fach</button>
  </div>
  <div class="mx-body" id="fe-body"></div>
  <div class="mx-foot"><span class="ho-sub">Artikel antippen = ändern. Jede Änderung wird sofort in Google Sheets gespeichert.</span>
@@ -2126,6 +2144,8 @@
  </div>
  <div class="mx-tools">
  <input type="search" id="zw-search" placeholder="🔍 Medikament oder Produkt suchen …" oninput="zwSel = null; zwEdit = null; renderZw()" style="flex: 1; height: 40px !important; text-align: left !important;">
+ <button type="button" class="pbtn" onclick="zwMove(null)" title="Artikel verschieben oder tauschen">↕️ Reihenfolge</button>
+ <button type="button" class="pbtn" onclick="zwNewOrt()" title="Neuen Lagerort mit seinem ersten Artikel anlegen">➕ Lagerort</button>
  </div>
  <div class="mx-body" id="zw-body"></div>
  <div class="mx-foot"><span class="ho-sub">Jede Eingabe wird sofort in Google Sheets gespeichert.</span>
@@ -3021,6 +3041,7 @@
  headerRowIdx = hdr;
  draftSuppressed = false;
  wizTouched = false;
+ wizStructAt = structStamps["struct::lager"] || new Date().toISOString();
  loadedItemRows = itemRows;
  deletedOffsets = [];
  layoutDirty = false;
@@ -3469,7 +3490,7 @@
  loadedItemRows, deletedOffsets, layoutDirty, itemsDirty,
  rawMatrix, items: allItems, filter: activeFilter, mhdWarnDays,
  currentName: currentFilteredList[currentFilteredIndex] ? currentFilteredList[currentFilteredIndex].name : null,
- index: currentFilteredIndex, touched: true
+ index: currentFilteredIndex, touched: true, structAt: wizStructAt
  });
  if (!ok) LS.set(KEY_DRAFT, null);
  cloudWizSchedule();
@@ -3495,10 +3516,24 @@
  document.getElementById("draft-text").innerHTML = `📝 Zwischenstand vom <strong>${fmtDateTimeDE(d.ts)}</strong> (${d.items.length} Artikel${d.layoutDirty ? ", mit ungesicherter Umsortierung" : ""})`;
  } else box.style.display = "none";
  }
- function restoreDraft() {
+ async function wizStructInvalid(since, discard) {
+ await fetchStructStamps();
+ if (!structNewer("struct::lager", since)) return false;
+ alert(`Seit Beginn dieser Prüfung wurde die Lagerstruktur geändert (Reihenfolge/Lagerorte, am ${fmtDateTimeDE(structStamps["struct::lager"])}).\n\nDie angefangene Prüfung passt dazu nicht mehr und wird verworfen – bitte die Bestandskontrolle neu beginnen.`);
+ discard();
+ updateDraftBox();
+ return true;
+ }
+ async function restoreDraft() {
  const cloud = cloudWizOffer(LS.get(KEY_DRAFT, null));
- if (cloud) { resumeCloudWiz(cloud); return; }
+ if (cloud) {
+ let st = ""; try { st = JSON.parse(cloud.data).st || ""; } catch (_) {}
+ if (await wizStructInvalid(st, () => { cloudWizDelete(); cloudWiz = null; })) return;
+ resumeCloudWiz(cloud); return;
+ }
  if (allItems.length) { returnToWizardFromUpload(); return; }
+ const d0 = LS.get(KEY_DRAFT, null);
+ if (d0 && d0.items && await wizStructInvalid(d0.structAt || d0.ts, () => { clearDraft(); cloudWizDelete(); })) return;
  const d = LS.get(KEY_DRAFT, null);
  if (!d) return;
  rawMatrix = d.rawMatrix || [];
@@ -3518,6 +3553,7 @@
  rebuildFilteredList(null, d.index || 0);
  if (d.itemsDirty || d.layoutDirty) markUnsynced(); else markSynced();
  wizTouched = true;
+ wizStructAt = d.structAt || d.ts || "";
  document.getElementById("draft-box").style.display = "none";
  startWizard();
  showToast("▶ Zwischenstand wiederhergestellt", "ok");
@@ -3552,7 +3588,48 @@
  // =========================================================================
  // EINSTELLUNGEN (⚙️ oben rechts): Google-Verbindung, Zugangsschlüssel, Terminal-PIN
  // =========================================================================
+ const CHANGELOG = [
+ ["2026.11.27", "3.7", [
+ "Verschieben: Fächer bzw. Lagerorte sind feste Stellen in der Liste – „Ende von Fach 2“ und „Anfang von Fach 3“ sind zwei verschiedene Plätze. Überschrift antippen = als Erstes in dieses Fach, Artikel antippen = direkt darunter.",
+ "Verschobenen Artikel mit einem Tipp wieder an die alte Stelle zurück.",
+ "Neues Fach / neuer Lagerort anlegen, Fächer und Lagerorte umbenennen (Fahrzeugliste, in der Kontrolle, Zwischenbestellung).",
+ "Umstellungen der Reihenfolge werden sofort in Google gespeichert.",
+ "Wurde die Struktur (Reihenfolge/Fächer) seit Beginn einer angefangenen Prüfung geändert, muss sie neu gemacht werden – das Terminal sagt Bescheid.",
+ "Einstellungen gehen nicht mehr verloren (Geräte führen zusammen statt zu überschreiben) und werden beim Start automatisch geladen.",
+ "Warnungen „keine Zeile in der Bestellliste“ erledigen sich, sobald der Artikel Spezialartikel ist.",
+ "Personal, E-Mail-Adressen & Erinnerungen in den ⚙️ Einstellungen, alles einklappbar."
+ ]],
+ ["2026.11.26", "3.5 / 3.6", [
+ "Neue Startseite: letzte Bestandsprüfung, nächster Termin, was im Lager abläuft.",
+ "⚙️ Einstellungen oben rechts; lokale Datei-Import eingeklappt.",
+ "PIN gilt für alle Geräte und lässt sich nur mit Code per E-Mail ändern.",
+ "„⭐ Zum Spezialartikel machen“ direkt an der Warnung.",
+ "Fahrzeuge umbenennen; Tablet: kurze Menünamen."
+ ]],
+ ["2026.11.25", "3.4", [
+ "Fahrzeuge: Kacheln „läuft als Nächstes ab“, Verschieben in andere Fächer während der Kontrolle.",
+ "Angefangene Kontrollen fortsetzen oder verwerfen – auch an einem anderen Gerät.",
+ "Bestandsprüfung am Handy anfangen, am PC fertig machen und abschicken.",
+ "Verlauf der Fahrzeugkontrollen mit Nachfüll- und Komplettliste als PDF."
+ ]],
+ ["2026.11.16", "3.3", [
+ "Stammdaten bearbeiten und neue Artikel anlegen aus der Zwischenbestellung.",
+ "Fahrzeuglisten bearbeiten (ändern, hinzufügen, verschieben, entfernen); Fahrzeug-Reiter öffnet sofort."
+ ]],
+ ["2026.11.09", "3.2", [
+ "Fahrzeugkontrolle mit PDF, Zwischenbestellung, anklickbare Hinweise auf den Fahrzeugkarten."
+ ]],
+ ["Oktober 2026", "bis 3.1", [
+ "Ladeanzeige, „Bestellung eingegangen“, Sicherungen, Erinnerungs- und Verfalls-Mails, Zugangsschlüssel fürs Skript."
+ ]]
+ ];
+ function renderChangelog() {
+ const el = document.getElementById("set-changelog"); if (!el) return;
+ el.innerHTML = CHANGELOG.map(([v, sk, items]) => `<div class="cl-ver"><div class="cl-h">${esc(v)} <span class="set-sub">Google-Skript ${esc(sk)}</span></div><ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`).join("") +
+ `<div class="ho-sub">Diese Version: ${esc(APP_VERSION)}</div>`;
+ }
  function openSettings() {
+ renderChangelog();
  document.getElementById("set-overlay").style.display = "flex";
  document.body.style.overflow = "hidden";
  document.getElementById("set-ver").textContent = "Terminal " + APP_VERSION;
@@ -3802,6 +3879,27 @@
  }
  return d;
  }
+ // Struktur-Stempel: wann wurde zuletzt Reihenfolge/Lagerorte (bzw. eine Fahrzeugliste) umgestellt?
+ // Liegt in Google (Reiter Terminal_Zwischenstaende, Schlüssel "struct::…"). Eine angefangene Prüfung,
+ // die VOR so einer Änderung begonnen wurde, passt nicht mehr und muss neu gemacht werden.
+ let structStamps = {};
+ async function fetchStructStamps() {
+ if (!cloudReady()) return structStamps;
+ try {
+ const r = await cloudCall({ action: "GET_DRAFTS", prefix: "struct::" });
+ const m = {}; (r.drafts || []).forEach(d => { m[d.key] = d.at; });
+ structStamps = m;
+ } catch (_) {}
+ return structStamps;
+ }
+ function markStruct(key) {
+ const at = new Date().toISOString();
+ structStamps[key] = at;
+ if (cloudReady()) { const dev = deviceInfo(); cloudCall({ action: "PUT_DRAFT", dkey: key, data: "1", device: dev.name + "#" + dev.id, info: "Struktur geändert", at }).catch(() => {}); }
+ return at;
+ }
+ function structNewer(key, since) { const t = structStamps[key]; return !!(t && (!since || new Date(t) > new Date(since))); }
+ let wizStructAt = ""; // Stand der Lagerstruktur beim Beginn der laufenden Prüfung
  let cloudWiz = null; // zuletzt gesehener Zwischenstand in Google
  let cloudOff = false; // Skript zu alt -> für diese Sitzung aus
  let cloudWizTimer = null, cloudWizLastSent = "";
@@ -3814,7 +3912,7 @@
  function cloudWizPayload() {
  const cur = currentFilteredList[currentFilteredIndex];
  return {
- v: 1, sheetName: activeSheetName, filter: activeFilter, index: currentFilteredIndex, currentName: cur ? cur.name : null,
+ v: 1, sheetName: activeSheetName, filter: activeFilter, index: currentFilteredIndex, currentName: cur ? cur.name : null, st: wizStructAt,
  layoutDirty, del: deletedOffsets,
  items: allItems.map(it => ({ o: it.isNew ? null : it.origOffset, n0: it.origName || "", n: it.name, b: it.bestellmenge, m: it.mhd || "", r: it.bemerkung || "", mi: it.min, s: it.soll, l: it.lagerort || "", x: it.exklusiv ? 1 : 0, be: it.bestand, nw: it.isNew ? 1 : 0 }))
  };
@@ -3827,7 +3925,7 @@
  function cloudWizSchedule() {
  if (!draftIsReal()) return;
  clearTimeout(cloudWizTimer);
- cloudWizTimer = setTimeout(() => cloudWizPush(false), 5000);
+ cloudWizTimer = setTimeout(() => cloudWizPush(false), 3000);
  }
  async function cloudWizPush(now) {
  clearTimeout(cloudWizTimer);
@@ -3915,6 +4013,7 @@
  const k = d.currentName ? currentFilteredList.findIndex(x => x.name === d.currentName) : -1;
  currentFilteredIndex = k >= 0 ? k : Math.min(d.index || 0, Math.max(0, currentFilteredList.length - 1));
  markUnsynced(); wizTouched = true;
+ wizStructAt = d.st || "";
  renderStep();
  saveDraftNow();
  cloudWizPush(true); // ab jetzt gehört der Zwischenstand diesem Gerät
@@ -4095,8 +4194,117 @@
  inp.value = (mgr.mode === "new" ? mgr.newIdx : mgr.target) + 1;
  }
 
+ // -------------------------------------------------------------------
+ // Fächer/Lagerorte als feste Stellen in der Liste (nur Anzeige – in der Tabelle bleibt das Fach
+ // eine Spalte am Artikel). So gibt es „ans Ende von Fach 2“ und „an den Anfang von Fach 3“
+ // als zwei verschiedene Stellen, auch wenn die Nummer dieselbe ist.
+ // -------------------------------------------------------------------
+ function mgrOrtOf(x) { return String((x && x.lagerort) || "").trim(); }
+ function mgrVActive(q) {
+ return !q && ((mgr.mode === "move" && mgr.source && !mgr.picking) || mgr.mode === "new");
+ }
+ function mgrVBuild() {
+ const src = mgr.mode === "move" ? mgr.source : null;
+ const V = []; let last = null, orig = -1;
+ MI().forEach(x => {
+ const o = mgrOrtOf(x);
+ if (o !== last) { V.push({ h: o }); last = o; }
+ if (x === src) orig = V.length; else V.push({ it: x });
+ });
+ mgr.V = V; mgr.vOrig = orig; mgr.vKey = src || "new"; mgr.vLen = MI().length;
+ }
+ function mgrFromV(vpos) {
+ const V = mgr.V; let n = 0, h = V[0] ? V[0].h : "";
+ for (let e = 0; e < vpos && e < V.length; e++) { if (V[e].it) n++; else h = V[e].h; }
+ return { target: n, ort: h };
+ }
+ function mgrVFromTarget(t) {
+ let n = 0;
+ for (let e = 0; e < mgr.V.length; e++) if (mgr.V[e].it) { if (n === t) return e; n++; }
+ return mgr.V.length;
+ }
+ function mgrVEnsure() {
+ if (!mgr.V || mgr.vKey !== (mgr.mode === "move" ? mgr.source : "new") || mgr.vLen !== MI().length) { mgr.V = null; mgrVBuild(); mgr.vpos = undefined; }
+ const t = mgr.mode === "new" ? mgr.newIdx : mgr.target;
+ if (mgr.vpos === undefined || mgrFromV(mgr.vpos).target !== t) mgr.vpos = mgrVFromTarget(t);
+ }
+ function mgrSetV(vpos) {
+ mgrVEnsure();
+ mgr.vpos = clamp(vpos, 0, mgr.V.length);
+ const r = mgrFromV(mgr.vpos);
+ if (mgr.mode === "move") { mgr.target = r.target; mgr.fachHint = r.ort; mgr.lastChanged = mgr.source; }
+ else {
+ mgr.newIdx = r.target; mgr.newPlaced = true; mgr.lastChanged = NEW_MARK;
+ const cur = String(mgr.newDraft.lagerort || "").trim();
+ const isNewOrt = cur && !MI().some(x => mgrOrtOf(x) === cur); // neues Fach: Name bleibt, nur die Stelle ändert sich
+ if (!isNewOrt && r.ort && cur !== r.ort) { mgr.newDraft.lagerort = r.ort; renderMgrControls(); }
+ }
+ renderMgrList(false); updateTargetInput(); updateMgrSummary();
+ scrollMgrTo(mgr.mode === "new" ? ".is-new" : ".is-src");
+ }
+ function mgrTapV(e) {
+ if (mgr.suppressClickUntil && Date.now() < mgr.suppressClickUntil) return;
+ mgrSetV(e + 1); // direkt darunter einsetzen (unter einer Fach-Überschrift = als Erstes in dieses Fach)
+ }
+ function renderMgrListV(list) {
+ mgrVEnsure();
+ const V = mgr.V, isNewMode = mgr.mode === "new";
+ const src = isNewMode ? NEW_MARK : mgr.source;
+ const word = mgr.ctx === "fz" ? "Fach" : "Lagerort";
+ const rowHtml = (it, j, extraCls, tag, attrs) => {
+ const isNew = it === NEW_MARK;
+ const name = isNew ? (mgr.newDraft.name || "Neuer Artikel") : it.name;
+ const sub = isNew ? "" : [it === src && mgrOrtOf(it) ? `${word} bisher: ${mgrOrtOf(it)}` : "", it.exklusiv ? "⭐ Exklusiv" : "", it.isNew ? "🆕 neu" : ""].filter(Boolean).join(" · ");
+ const tagHtml = tag ? (tag.startsWith("<span") ? tag : `<span class="mgr-tag">${tag}</span>`) : "";
+ const drag = it === src;
+ return `<div class="mgr-row ${extraCls}" data-j="${j}" ${attrs}>
+ <span class="mgr-num">${j + 1}</span>
+ <span class="mgr-name">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+ ${tagHtml}
+ ${drag || !isNewMode ? `<span class="mgr-handle" title="Festhalten und ziehen">⠿</span>` : ""}
+ </div>`;
+ };
+ const oldIdx = new Map(MI().map((x, i) => [x, i]));
+ let html = "", j = 0;
+ const srcHtml = () => {
+ const old = isNewMode ? -1 : oldIdx.get(src);
+ const tag = isNewMode ? "NEU" : (old !== j ? `war ${old + 1}` : "gewählt");
+ const cls = (isNewMode ? "is-new" : "is-src") + (mgr.lastChanged === src ? " pop" : "");
+ const out = rowHtml(src, j, cls, tag, "");
+ j++;
+ return out;
+ };
+ const newOrt = isNewMode ? String(mgr.newDraft.lagerort || "").trim() : "";
+ const newOrtIsNew = newOrt && !MI().some(x => mgrOrtOf(x) === newOrt);
+ for (let e = 0; e <= V.length; e++) {
+ if (e === mgr.vpos) {
+ if (newOrtIsNew) html += `<div class="mgr-fach mgr-fach-new">📦 ${esc(newOrt)} <span class="mgr-fach-hint">neues ${word} – Stelle antippen oder ziehen</span></div>`;
+ html += srcHtml();
+ }
+ if (!isNewMode && e === mgr.vOrig && mgr.vpos !== mgr.vOrig) html += ghostHtml(oldIdx.get(src));
+ if (e === V.length) break;
+ const el = V[e];
+ if (el.h !== undefined) {
+ const empty = !V[e + 1] || V[e + 1].h !== undefined;
+ html += `<div class="mgr-fach tap" data-e="${e}" onclick="mgrTapV(${e})">📦 ${esc(el.h || `ohne ${word}`)}${empty && e + 1 !== mgr.vpos ? ' <span class="mgr-fach-hint">(leer)</span>' : ""}<span class="mgr-fach-hint">antippen = als Erstes hier</span></div>`;
+ } else {
+ const it = el.it, old = oldIdx.get(it);
+ const tag = old !== j ? `<span class="mgr-tag shift">${j > old ? "↓" : "↑"} war ${old + 1}</span>` : "";
+ html += rowHtml(it, j, "", tag, `data-e="${e}" onclick="mgrTapV(${e})"`);
+ j++;
+ }
+ }
+ list.innerHTML = html;
+ mgr.lastChanged = null;
+ }
  function renderMgrList(scrollToFocus) {
  if (!mgr) return;
+ if (mgrVActive(normName(document.getElementById("mgr-search").value))) {
+ renderMgrListV(document.getElementById("mgr-list"));
+ if (scrollToFocus) setTimeout(() => scrollMgrTo(mgr.mode === "new" ? ".is-new" : ".is-src"), 30);
+ updateMgrSummary();
+ return;
+ }
  const list = document.getElementById("mgr-list");
  const q = normName(document.getElementById("mgr-search").value);
  const preview = mgr.mode === "swap" ? MI().slice() : mgrPreview();
@@ -4118,7 +4326,8 @@
  const o = (it === mgr.source && mgr.fachHint) ? mgr.fachHint : (String(ref.lagerort || "").trim() || `ohne ${ortWord}`);
  if (o !== lastOrt) {
  const canTap = mgr.mode === "move" && !mgr.picking && mgr.source;
- html += `<div class="mgr-fach${canTap ? " tap" : ""}" ${canTap ? `onclick="mgrTapFach(${MI().indexOf(ref)})"` : ""}>📦 ${esc(o)}${canTap ? `<span class="mgr-fach-hint">antippen = an den Anfang</span>` : ""}</div>`;
+ if (canTap && lastOrt !== null) html += mgrEndSlot(lastOrt);
+ html += `<div class="mgr-fach${canTap ? " tap" : ""}" data-ort="${esc(o)}" ${canTap ? `onclick="mgrTapFach(${MI().indexOf(ref)})"` : ""}>📦 ${esc(o)}${canTap ? `<span class="mgr-fach-hint">antippen = an den Anfang</span>` : ""}</div>`;
  lastOrt = o;
  }
  }
@@ -4149,6 +4358,7 @@
  </div>`;
  if (showGhost && ghostAfter && it === ghostAfter) html += ghostHtml(srcOld);
  });
+ if (!q && mgr.mode === "move" && !mgr.picking && mgr.source && lastOrt !== null) html += mgrEndSlot(lastOrt);
  if (!html) html = `<div class="empty-state">Kein Artikel passt zur Suche.</div>`;
  list.innerHTML = html;
  mgr.lastChanged = null;
@@ -4166,8 +4376,26 @@
  // verschobenen Artikel wieder an seine alte Stelle
  function mgrRestore() {
  if (!mgr || !mgr.source) return;
+ if (mgr.V && mgr.vKey === mgr.source) { mgrSetV(mgr.vOrig); mgr.fachHint = null; updateMgrSummary(); return; }
  mgr.target = MI().indexOf(mgr.source);
  mgr.fachHint = null;
+ mgr.lastChanged = mgr.source;
+ renderMgrList(false); updateTargetInput(); renderMgrControls();
+ scrollMgrTo(".is-src");
+ }
+ function mgrEndSlot(ort) {
+ if (/^ohne (Fach|Lagerort)$/.test(ort)) return "";
+ return `<div class="mgr-endslot" data-ort="${esc(ort)}" onclick="mgrTapFachEnd(this.dataset.ort)">⤵ ans Ende von „${esc(ort)}“</div>`;
+ }
+ // „ans Ende von Fach X“ – auch wenn sich dabei nur das Fach ändert (Artikel stand direkt dahinter)
+ function mgrTapFachEnd(ort) {
+ if (!mgr || mgr.mode !== "move" || !mgr.source) return;
+ const s = MI().indexOf(mgr.source);
+ let L = -1;
+ MI().forEach((x, i) => { if (x !== mgr.source && String(x.lagerort || "").trim() === ort) L = i; });
+ if (L < 0) return;
+ mgr.target = s > L ? L + 1 : L;
+ mgr.fachHint = ort;
  mgr.lastChanged = mgr.source;
  renderMgrList(false); updateTargetInput(); renderMgrControls();
  scrollMgrTo(".is-src");
@@ -4177,10 +4405,7 @@
  if (!mgr || mgr.mode !== "move" || mgr.picking || !mgr.source) return;
  const s = MI().indexOf(mgr.source);
  const t = s < firstIdx ? firstIdx - 1 : firstIdx;
- if (mgr.ctx === "fz") {
- const first = MI()[firstIdx];
- mgr.fachHint = first ? String(first.lagerort || "").trim() : null;
- }
+ { const first = MI()[firstIdx]; mgr.fachHint = first ? String(first.lagerort || "").trim() : null; }
  mgr.target = Math.max(0, t);
  mgr.lastChanged = mgr.source;
  renderMgrList(false); updateTargetInput(); renderMgrControls();
@@ -4279,6 +4504,11 @@
  updateMgrSummary();
  }
 
+ // Fahrzeugliste: wechselt der Artikel dabei das Fach? (z. B. „ans Ende von Fach 2“ ohne Positionswechsel)
+ function mgrFachChange() {
+ if (!mgr || mgr.mode !== "move" || !mgr.source || !mgr.fachHint) return null;
+ return mgr.fachHint !== String(mgr.source.lagerort || "").trim() ? mgr.fachHint : null;
+ }
  function updateMgrSummary() {
  if (!mgr) return;
  const el = document.getElementById("mgr-summary");
@@ -4289,7 +4519,11 @@
  if (mgr.picking) html = "Artikel in der Liste antippen …";
  else if (s >= 0 && s !== t) {
  ok = true;
- html = `<b>${esc(mgr.source.name)}</b>: Pos ${s + 1} → <b>Pos ${t + 1}</b> · ${Math.abs(t - s)} Artikel rücken ${t < s ? "eins nach unten" : "eins nach oben"}`;
+ const fc = mgrFachChange();
+ html = `<b>${esc(mgr.source.name)}</b>: Pos ${s + 1} → <b>Pos ${t + 1}</b> · ${Math.abs(t - s)} Artikel rücken ${t < s ? "eins nach unten" : "eins nach oben"}${fc ? ` · ${mgr.ctx === "fz" ? "Fach" : "Lagerort"}: <b>${esc(fc)}</b>` : ""}`;
+ } else if (s >= 0 && mgrFachChange()) {
+ ok = true;
+ html = `<b>${esc(mgr.source.name)}</b> bleibt an Pos ${s + 1}, kommt aber ${mgr.ctx === "fz" ? "ins Fach" : "zum Lagerort"} <b>${esc(mgrFachChange())}</b>`;
  } else html = "Noch keine Änderung – Zielstelle in der Liste antippen.";
  btn.innerText = "Verschieben";
  } else if (mgr.mode === "swap") {
@@ -4328,7 +4562,9 @@
  let focus = null, msg = "";
  if (mgr.mode === "move") {
  const s = MI().indexOf(mgr.source);
- if (s < 0 || s === mgr.target) return;
+ const lc = mgrFachChange();
+ if (s < 0 || (s === mgr.target && !lc)) return;
+ if (lc && confirm(`„${mgr.source.name}“ steht jetzt bei „${lc}“.\n\nLagerort auch auf „${lc}“ ändern?\n(Abbrechen = Lagerort „${mgr.source.lagerort || "–"}“ behalten)`)) { mgr.source.lagerort = lc; markUnsynced(); }
  allItems = mgrPreview();
  msg = `↕️ „${esc(mgr.source.name)}“ von Pos ${s + 1} nach Pos ${mgr.target + 1} verschoben`;
  if (mgr.focusSource) focus = mgr.source;
@@ -4359,7 +4595,7 @@
  const list = MI().slice(), info = { kind: mgr.mode };
  if (mgr.mode === "move") {
  const s = list.indexOf(mgr.source);
- if (s < 0 || s === mgr.target) return;
+ if (s < 0 || (s === mgr.target && !mgrFachChange())) return;
  const res = mgrPreview();
  Object.assign(info, { item: mgr.source, from: s, to: mgr.target, fachHint: mgr.fachHint || null });
  list.length = 0; list.push(...res);
@@ -4413,7 +4649,10 @@
  markUnsynced();
  const card = document.getElementById("wizard-card");
  card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
- showToast(msg, "ok", 5000);
+ // Umstellungen sofort in Google übernehmen (nicht erst beim ☁️ Sichern)
+ withLoader("Übernehme die Änderung in Google …", msg.replace(/<[^>]+>/g, "").replace(/ – mit ☁️.*$/, ""), () => syncItemsToCloud(), false)
+ .then(() => { wizStructAt = markStruct("struct::lager"); saveDraftNow(); showToast(msg.replace(/ – mit ☁️.*$/, "") + " – in Google gespeichert", "ok", 5000); })
+ .catch(e => showToast("⚠️ Noch nicht in Google: " + esc(e.message) + " – bitte ☁️ Sichern", "warn", 8000));
  }
 
  // ---------------------------------------------------------------------
@@ -4494,6 +4733,21 @@
  function updateDropTarget() {
  if (!drag || !drag.active) return;
  const list = document.getElementById("mgr-list");
+ if (mgr.V && mgr.mode !== "swap" && list.querySelector("[data-e]")) {
+ // mit Fach-Überschriften: vor dem ersten Element (Artikel ODER Überschrift) unter dem Finger einsetzen
+ const els = Array.from(list.querySelectorAll("[data-e]")).filter(r => r !== drag.rowEl);
+ let vpos = mgr.V.length, lineTop = 0, hit = null;
+ for (const r of els) { const b = r.getBoundingClientRect(); if (drag.y < b.top + b.height / 2) { hit = r; break; } }
+ if (hit) { vpos = Number(hit.dataset.e); lineTop = hit.offsetTop - 4; }
+ else { const last = els[els.length - 1]; lineTop = last ? last.offsetTop + last.offsetHeight : 0; }
+ drag.vpos = vpos;
+ const r = mgrFromV(vpos);
+ drag.line.style.top = lineTop + "px";
+ drag.line.style.display = "block";
+ drag.line.dataset.label = `→ Pos ${r.target + 1}${r.ort ? " · " + r.ort : ""}`;
+ setGhostNum(r.target + 1);
+ return;
+ }
  const rows = Array.from(list.querySelectorAll(".mgr-row")).filter(r => r !== drag.rowEl);
  rows.forEach(r => r.classList.remove("drop-hover"));
 
@@ -4520,10 +4774,32 @@
  }
  const total = currentPreview().length;
  const ins = beforeJ === null ? total - 1 : (beforeJ > drag.fromJ ? beforeJ - 1 : beforeJ);
+ // Fahrzeugliste: über oder unter einer Fach-Überschrift losgelassen? -> Ende des vorigen / Anfang des Fachs
+ drag.fachHint = null;
+ {
+ const pv = currentPreview();
+ if (beforeJ !== null) {
+ const r = rows.find(x => Number(x.dataset.j) === beforeJ);
+ let h = r ? r.previousElementSibling : null;
+ while (h && !h.classList.contains("mgr-fach") && (!h.classList.contains("mgr-row") || h === drag.rowEl)) h = h.previousElementSibling;
+ if (h && h.classList.contains("mgr-fach")) {
+ const hb = h.getBoundingClientRect();
+ const prevRow = rows[rows.indexOf(r) - 1];
+ if (drag.y < hb.top + hb.height / 2 && prevRow) {
+ const pit = pv[Number(prevRow.dataset.j)];
+ drag.fachHint = pit ? String(pit.lagerort || "").trim() : null;
+ lineTop = h.offsetTop - 4;
+ } else drag.fachHint = h.dataset.ort || null;
+ }
+ } else {
+ const last = rows[rows.length - 1], lit = last ? pv[Number(last.dataset.j)] : null;
+ drag.fachHint = lit ? String(lit.lagerort || "").trim() : null;
+ }
+ }
  drag.ins = ins;
  drag.line.style.top = lineTop + "px";
  drag.line.style.display = "block";
- drag.line.dataset.label = `→ Pos ${ins + 1}`;
+ drag.line.dataset.label = `→ Pos ${ins + 1}${drag.fachHint ? " · " + drag.fachHint : ""}`;
  setGhostNum(ins + 1);
  }
 
@@ -4548,9 +4824,16 @@
  if (!drag) return;
  if (!drag.active) { endDrag(); return; } // war nur ein Tippen -> normaler Klick
  const it = drag.it;
+ if (drag.vpos !== undefined && mgr.mode !== "swap") {
+ const vp = drag.vpos;
+ mgr.suppressClickUntil = Date.now() + 400;
+ endDrag();
+ mgrSetV(vp);
+ return;
+ }
  if (mgr.mode === "move" && drag.ins !== undefined) {
  mgr.target = drag.ins;
- mgr.fachHint = null;
+ mgr.fachHint = drag.fachHint || null;
  mgr.lastChanged = it;
  } else if (mgr.mode === "new" && drag.ins !== undefined) {
  mgr.newIdx = drag.ins;
@@ -7243,7 +7526,8 @@
  </select></div>`;
  (f ? [f] : orte).forEach(o => {
  const list = allItems.filter(it => (String(it.lagerort || "").trim() || "ohne Lagerort") === o);
- html += `<div class="zw-ort">${esc(o)} <span>(${list.length})</span></div>` + list.map(it => zwRow(it)).join("");
+ const oj = esc(JSON.stringify(o === "ohne Lagerort" ? "" : o));
+ html += `<div class="zw-ort fe-ort"><span>${esc(o)} <span>(${list.length})</span></span><span class="fe-ort-btns"><button type="button" class="mx-link" onclick="zwRenameOrt(${oj})">✏️ umbenennen</button><button type="button" class="mx-link" onclick="zwNew('', ${oj})">➕ hier</button></span></div>` + list.map(it => zwRow(it)).join("");
  });
  }
  body.innerHTML = html;
@@ -7289,7 +7573,7 @@
  </div>`;
  }
  // Führt eine Änderung an der Artikelliste aus und speichert sofort – bei einem Fehler wird alles zurückgedreht.
- async function zwPersist(change, msg, focus) {
+ async function zwPersist(change, msg, focus, structural) {
  const backup = { list: allItems.slice(), objs: allItems.map(it => [it, Object.assign({}, it)]), del: deletedOffsets.slice(), layout: layoutDirty };
  change();
  allItems.forEach((it, i) => { it.pos = i + 1; });
@@ -7310,6 +7594,7 @@
  return false;
  }
  if (mhdTempSession) { clearDraft(); draftSuppressed = true; }
+ if (structural !== false) { const at = markStruct("struct::lager"); if (!mhdTempSession && allItems.length) wizStructAt = at; }
  if (!mhdTempSession && currentFilteredList.length) {
  const cur = currentFilteredList[currentFilteredIndex];
  try { updateFilterCounts(); rebuildFilteredList(allItems.includes(cur) ? cur : null, currentFilteredIndex); renderStep(); } catch (_) {}
@@ -7332,7 +7617,7 @@
  it.lagerort = String(e.lagerort || "").trim(); it.bemerkung = String(e.bemerkung || "").trim();
  it.exklusiv = !!e.exklusiv;
  if ((e.mhd || "") !== (it.mhd || "")) { it.mhd = e.mhd || ""; it.meldetext = computeMeldetext(it.mhd).text; }
- }, `✏️ Stammdaten von „${esc(name)}“ gespeichert`, it);
+ }, `✏️ Stammdaten von „${esc(name)}“ gespeichert`, it, String(e.lagerort || "").trim() !== String(it.lagerort || "").trim() ? true : false);
  }
  function zwDelete(it) {
  if (!it) return;
@@ -7343,22 +7628,38 @@
  if (!it.isNew && it.origOffset != null) deletedOffsets.push(it.origOffset);
  }, `🗑️ „${esc(it.name)}“ entfernt`, null);
  }
- function zwMove() {
- const it = zwSel; if (!it) return;
+ function zwOrte() { const o = []; allItems.forEach(x => { const t = String(x.lagerort || "").trim(); if (t && !o.includes(t)) o.push(t); }); return o; }
+ function zwRenameOrt(ort) {
+ const to = askFachName(ort, zwOrte(), "Lagerort"); if (to === null) return;
+ const n = allItems.filter(x => String(x.lagerort || "").trim() === ort).length;
+ if (zwOrt === ort) zwOrt = to;
+ zwPersist(() => { allItems.forEach(x => { if (String(x.lagerort || "").trim() === ort) x.lagerort = to; }); },
+ `✏️ Lagerort „${esc(ort || "ohne Lagerort")}“ → „${esc(to)}“ (${n} Artikel)`, zwSel);
+ }
+ function zwNewOrt() {
+ const to = askNewFach(zwOrte(), "Lagerort"); if (!to) return;
+ zwNew("", to);
+ }
+ function zwMove(arg) {
+ const it = arg === null ? null : zwSel; if (arg !== null && !it) return;
  openManagerFor({
  items: allItems, ctx: "zw", mode: "move", modes: ["move", "swap"], current: it,
  title: "↕️ Position in der Prüfreihenfolge",
  onDelete: x => zwDelete(x),
- onCommit: (list, info) => zwPersist(() => { allItems = list; },
+ onCommit: (list, info) => zwPersist(() => {
+ allItems = list;
+ const lc = info.kind === "move" && info.fachHint && info.fachHint !== String(info.item.lagerort || "").trim() ? info.fachHint : null;
+ if (lc && confirm(`„${info.item.name}“ steht jetzt bei „${lc}“.\n\nLagerort auch auf „${lc}“ ändern?\n(Abbrechen = Lagerort behalten)`)) info.item.lagerort = lc;
+ },
  info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“: Pos ${info.from + 1} → Pos ${info.to + 1}`, info.kind === "swap" ? zwSel : info.item)
  });
  }
- function zwNew(name) {
+ function zwNew(name, ort) {
  const looksLikeOrt = name && allItems.some(x => normName(x.lagerort) === normName(name));
  openManagerFor({
  items: allItems, ctx: "zw", mode: "new", modes: ["new"], current: null,
  title: "➕ Neuer Artikel – wo kommt er in die Liste?",
- draft: looksLikeOrt ? { lagerort: name } : { name: name || "" },
+ draft: ort !== undefined && ort !== null ? { name: name || "", lagerort: ort } : looksLikeOrt ? { lagerort: name } : { name: name || "" },
  onCommit: (list, info) => {
  const d = info.draft, num = v => (v !== "" && !isNaN(v)) ? Number(v) : 0;
  const it = {
@@ -7622,6 +7923,7 @@
  const name = fzData && fzData[vi] ? fzData[vi].name : null;
  if (!name) return;
  await fzEnsureFresh();
+ await fetchStructStamps();
  fzStartNow(fzData.findIndex(x => x.name === name), mode, resume);
  }
  function fzGroupsFor(v, mode) {
@@ -7645,8 +7947,12 @@
  fzDraftDelete(v.name);
  }
  const groups = fzGroupsFor(v, mode);
- fz = { v, mode, groups, gi: 0, edits: new Map(), moveI: null };
- if (d && d.mode === mode) {
+ const skey = "struct::fz::" + v.name;
+ fz = { v, mode, groups, gi: 0, edits: new Map(), moveI: null, st: structStamps[skey] || new Date().toISOString() };
+ if (d && d.mode === mode && structNewer(skey, d.st || d.at)) {
+ alert(`Die Liste von ${v.name} wurde seit Beginn der angefangenen Kontrolle umgestellt (am ${fmtDateTimeDE(structStamps[skey])}).\n\nDie angefangene Kontrolle passt nicht mehr und wird verworfen – bitte neu kontrollieren.`);
+ fzDraftDelete(v.name);
+ } else if (d && d.mode === mode) {
  if (resume || confirm(`Für ${v.name} gibt es eine angefangene Kontrolle (${d.device}, ${fmtDateTimeDE(d.at)}). Fortsetzen?\n\n(Abbrechen = neu anfangen, die angefangene wird verworfen)`)) {
  const names = d.names || {};
  let lost = 0;
@@ -7678,7 +7984,7 @@
  if (!fz) return;
  if (!fz.edits.size && fz.gi === 0) { if (LS.get(FZ_DRAFT(fz.v.name), null) || fzCloudDrafts[fz.v.name]) fzDraftDelete(fz.v.name); return; }
  const names = {}; fz.edits.forEach((e, row) => { const it = fz.v.items.find(x => x.row === row); if (it) names[row] = it.name; });
- LS.set(FZ_DRAFT(fz.v.name), { mode: fz.mode, gi: fz.gi, n: fz.groups.length, at: new Date().toISOString(), edits: [...fz.edits.entries()], names });
+ LS.set(FZ_DRAFT(fz.v.name), { mode: fz.mode, gi: fz.gi, n: fz.groups.length, at: new Date().toISOString(), edits: [...fz.edits.entries()], names, st: fz.st });
  fzCloudPush(fz.v.name);
  }
  }
@@ -7895,7 +8201,7 @@
  }
  return best;
  }
- function fzCloudPush(name) { clearTimeout(fzCloudTimers[name]); fzCloudTimers[name] = setTimeout(() => fzCloudPushNow(name), 4000); }
+ function fzCloudPush(name) { clearTimeout(fzCloudTimers[name]); fzCloudTimers[name] = setTimeout(() => fzCloudPushNow(name), 3000); }
  function fzCloudPushNow(name) {
  if (!name) { if (!fz) return; name = fz.v.name; }
  clearTimeout(fzCloudTimers[name]);
@@ -7946,7 +8252,7 @@
  const orte = []; fz.v.items.forEach(x => { const o = String(x.ort || "").trim(); if (o && !orte.includes(o)) orte.push(o); });
  return `<div class="fz-mvbox" onclick="event.stopPropagation()">
  <label class="mx-sub" for="fz-mv-fach">In welches Fach?</label>
- <select id="fz-mv-fach">${orte.map(o => `<option value="${esc(o)}" ${o === String(it.ort || "").trim() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
+ <select id="fz-mv-fach">${orte.map(o => `<option value="${esc(o)}" ${o === String(it.ort || "").trim() ? "selected" : ""}>${esc(o)}</option>`).join("")}<option value="__neu__">➕ Neues Fach …</option></select>
  <div class="fz-mvbtns">
  <button type="button" class="pbtn pbtn-sm pbtn-primary" onclick="fzMoveToFach(${i})">⇄ Ins Fach verschieben</button>
  <button type="button" class="pbtn pbtn-sm" onclick="fzMoveExact(${i})">↕️ Genaue Stelle …</button>
@@ -7957,8 +8263,20 @@
  }
  function fzMoveToFach(i) {
  const sel = document.getElementById("fz-mv-fach"); if (!sel || !fz) return;
- const F = sel.value, list = feWork(fz.v), x = list[i];
+ const list = feWork(fz.v), x = list[i];
  if (!x) return;
+ let F = sel.value;
+ if (F === "__neu__") {
+ const orte = []; fz.v.items.forEach(y => { const o = String(y.ort || "").trim(); if (o && !orte.includes(o)) orte.push(o); });
+ F = askNewFach(orte); if (!F) return;
+ // neues Fach direkt hinter das bisherige Fach des Artikels
+ const cur = String(x.lagerort || "").trim();
+ list.splice(i, 1);
+ let last = -1; list.forEach((y, k) => { if (String(y.lagerort || "").trim() === cur) last = k; });
+ list.splice(last >= 0 ? last + 1 : list.length, 0, Object.assign({}, x, { lagerort: F }));
+ fzApplyListChange(list, `➕ neues Fach „${esc(F)}“ mit „${esc(x.name)}“`);
+ return;
+ }
  if (F === String(x.lagerort || "").trim()) { fzMoveOpen(i); return; }
  list.splice(i, 1);
  let last = -1; list.forEach((y, k) => { if (String(y.lagerort || "").trim() === F) last = k; });
@@ -7998,6 +8316,7 @@
  list.forEach((x, k) => { const n = nv.items[k]; if (x.row && n && normName(n.name) === normName(x.name)) map.set(x.row, n.row); });
  const ne = new Map(); let lost = 0;
  fz.edits.forEach((e, row) => { if (map.has(row)) ne.set(map.get(row), e); else lost++; });
+ fz.st = markStruct("struct::fz::" + v.name); // eigene Umstellung in dieser Kontrolle -> Kontrolle bleibt gültig
  const curOrt = fz.groups[fz.gi] ? fz.groups[fz.gi].ort : null;
  fz.v = nv; fz.edits = ne; fz.moveI = null;
  fz.groups = fzGroupsFor(nv, fz.mode);
@@ -8253,6 +8572,7 @@
  const k = fzData.findIndex(x => x.name === fe.name);
  if (k >= 0) fzData[k] = res.vehicle;
  fe.v = res.vehicle; fe.list = feWork(res.vehicle);
+ markStruct("struct::fz::" + fe.name);
  fzCacheSave();
  }
  fe.sel = null; fe.edit = null;
@@ -8303,13 +8623,14 @@
  }
  });
  }
- function askFachName(ort, orte) {
- let to = prompt(`Neuer Name für das Fach „${ort || "ohne Fach"}“:\n(gilt für alle Artikel in diesem Fach)`, ort);
+ function askFachName(ort, orte, word) {
+ word = word || "Fach";
+ let to = prompt(`Neuer Name für ${word === "Fach" ? "das Fach" : "den Lagerort"} „${ort || "ohne " + word}“:\n(gilt für alle Artikel ${word === "Fach" ? "in diesem Fach" : "an diesem Lagerort"})`, ort);
  if (to === null) return null;
  to = to.trim().replace(/\s+/g, " ");
  if (to === ort) return null;
  const clash = orte.find(o => normName(o) === normName(to) && o !== ort);
- if (clash && !confirm(`Ein Fach „${clash}“ gibt es schon.\n\nBeide Fächer zusammenlegen? (Die Artikel bleiben an ihrer Stelle in der Liste.)`)) return null;
+ if (clash && !confirm(`„${clash}“ gibt es schon.\n\nBeide zusammenlegen? (Die Artikel bleiben an ihrer Stelle in der Liste.)`)) return null;
  return clash || to;
  }
  function feRenameFach(ort) {
@@ -8327,6 +8648,21 @@
  const list = feWork(fz.v).map(x => String(x.lagerort || "").trim() === g.ort ? Object.assign({}, x, { lagerort: to }) : x);
  fz.renameTo = to;
  fzApplyListChange(list, `✏️ Fach „${esc(g.ort)}“ → „${esc(to)}“`);
+ }
+ // Neues Fach = erster Artikel mit neuem Fach-Namen (in der Tabelle ist das Fach eine Spalte am Artikel)
+ function askNewFach(orte, word) {
+ word = word || "Fach";
+ let to = prompt(word === "Fach" ? "Name des neuen Fachs:\n(z. B. „RTW - Fach 30“ – danach den ersten Artikel dafür eintragen bzw. verschieben)" : "Name des neuen Lagerorts:\n(z. B. „Schrank 4“ – danach den ersten Artikel dafür eintragen bzw. verschieben)", "");
+ if (to === null) return null;
+ to = to.trim().replace(/\s+/g, " ");
+ if (!to) return null;
+ const clash = orte.find(o => normName(o) === normName(to));
+ if (clash) { alert(`„${clash}“ gibt es schon.`); return null; }
+ return to;
+ }
+ function feNewFach() {
+ const to = askNewFach(feOrte()); if (!to) return;
+ feNew("", to);
  }
  function feNew(name, ort) {
  openManagerFor({
@@ -8688,7 +9024,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.27-5";
+ const APP_VERSION = "2026.11.27-9";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
