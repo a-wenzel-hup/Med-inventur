@@ -1356,6 +1356,10 @@
  #set-overlay .staff-row .btn-del { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
  }
  #set-overlay .staff-list-container { max-width: none; }
+ .mgr-ghost-btn { cursor: pointer; }
+ .mgr-ghost-btn:hover { filter: brightness(0.97); }
+ .mgr-fach.tap { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+ .mgr-fach-hint { font-weight: 600; color: var(--text-muted); font-size: 10px; }
 </style>
 </head>
 <body>
@@ -4108,9 +4112,15 @@
  const isNew = it === NEW_MARK;
  const name = isNew ? (mgr.newDraft.name || "Neuer Artikel") : it.name;
  if (q && !isNew && !normName(name).includes(q) && !normName(it.lagerort || "").includes(q)) return;
- if (!q && !isNew && it !== mgr.source) {
- const o = String(it.lagerort || "").trim() || `ohne ${ortWord}`;
- if (o !== lastOrt) { html += `<div class="mgr-fach">📦 ${esc(o)}</div>`; lastOrt = o; }
+ if (!q && !isNew) {
+ // der verschobene Artikel zählt zum Fach, in das er gerade geschoben wird
+ const ref = it === mgr.source ? (preview[j + 1] && preview[j + 1] !== NEW_MARK ? preview[j + 1] : preview[j - 1]) || it : it;
+ const o = (it === mgr.source && mgr.fachHint) ? mgr.fachHint : (String(ref.lagerort || "").trim() || `ohne ${ortWord}`);
+ if (o !== lastOrt) {
+ const canTap = mgr.mode === "move" && !mgr.picking && mgr.source;
+ html += `<div class="mgr-fach${canTap ? " tap" : ""}" ${canTap ? `onclick="mgrTapFach(${MI().indexOf(ref)})"` : ""}>📦 ${esc(o)}${canTap ? `<span class="mgr-fach-hint">antippen = an den Anfang</span>` : ""}</div>`;
+ lastOrt = o;
+ }
  }
  const oldIdx = isNew ? -1 : MI().indexOf(it);
  const cls = ["mgr-row"];
@@ -4151,7 +4161,30 @@
  }
 
  function ghostHtml(oldIdx) {
- return `<div class="mgr-ghost">↕ hier stand „${esc(mgr.source.name)}“ (bisher Pos ${oldIdx + 1})</div>`;
+ return `<div class="mgr-ghost mgr-ghost-btn" onclick="mgrRestore()" title="Wieder an die alte Stelle">↩ hier stand „${esc(mgr.source.name)}“ (bisher Pos ${oldIdx + 1}) – <u>antippen = zurück hierhin</u></div>`;
+ }
+ // verschobenen Artikel wieder an seine alte Stelle
+ function mgrRestore() {
+ if (!mgr || !mgr.source) return;
+ mgr.target = MI().indexOf(mgr.source);
+ mgr.fachHint = null;
+ mgr.lastChanged = mgr.source;
+ renderMgrList(false); updateTargetInput(); renderMgrControls();
+ scrollMgrTo(".is-src");
+ }
+ // Fach-/Lagerort-Überschrift antippen = an den Anfang dieses Fachs
+ function mgrTapFach(firstIdx) {
+ if (!mgr || mgr.mode !== "move" || mgr.picking || !mgr.source) return;
+ const s = MI().indexOf(mgr.source);
+ const t = s < firstIdx ? firstIdx - 1 : firstIdx;
+ if (mgr.ctx === "fz") {
+ const first = MI()[firstIdx];
+ mgr.fachHint = first ? String(first.lagerort || "").trim() : null;
+ }
+ mgr.target = Math.max(0, t);
+ mgr.lastChanged = mgr.source;
+ renderMgrList(false); updateTargetInput(); renderMgrControls();
+ scrollMgrTo(".is-src");
  }
 
  function scrollMgrTo(sel) {
@@ -4187,6 +4220,7 @@
  }
  if (it === mgr.source) return;
  mgr.target = j;
+ mgr.fachHint = null;
  mgr.lastChanged = mgr.source;
  renderMgrList(false);
  updateTargetInput();
@@ -4327,7 +4361,7 @@
  const s = list.indexOf(mgr.source);
  if (s < 0 || s === mgr.target) return;
  const res = mgrPreview();
- Object.assign(info, { item: mgr.source, from: s, to: mgr.target });
+ Object.assign(info, { item: mgr.source, from: s, to: mgr.target, fachHint: mgr.fachHint || null });
  list.length = 0; list.push(...res);
  } else if (mgr.mode === "swap") {
  if (!mgr.swapA || !mgr.swapB) return;
@@ -4516,6 +4550,7 @@
  const it = drag.it;
  if (mgr.mode === "move" && drag.ins !== undefined) {
  mgr.target = drag.ins;
+ mgr.fachHint = null;
  mgr.lastChanged = it;
  } else if (mgr.mode === "new" && drag.ins !== undefined) {
  mgr.newIdx = drag.ins;
@@ -7938,7 +7973,7 @@
  title: `↕️ ${fz.v.name} – „${list[i].name}“ verschieben`,
  onCommit: (l, info) => {
  let extra = "";
- if (info.kind === "move") extra = feFachFix(l, info.item);
+ if (info.kind === "move") extra = feFachFix(l, info.item, info.fachHint);
  fzApplyListChange(l, info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“ → Pos ${info.to + 1}${esc(extra)}`);
  }
  });
@@ -8246,10 +8281,10 @@
  fePersist(fe.list.filter(y => y !== x), x.row ? [x] : [], `🗑️ „${esc(x.name)}“ entfernt`);
  }
  // Wird ein Artikel mitten zwischen Artikel eines anderen Fachs geschoben, das Fach gleich mit anbieten
- function feFachFix(list, x) {
+ function feFachFix(list, x, hint) {
  const i = list.indexOf(x), a = list[i - 1], b = list[i + 1];
  const fa = a ? String(a.lagerort || "").trim() : null, fb = b ? String(b.lagerort || "").trim() : null;
- const target = (fa !== null && fb !== null && fa === fb) ? fa : (fa === null ? fb : fb === null ? fa : null);
+ const target = hint || ((fa !== null && fb !== null && fa === fb) ? fa : (fa === null ? fb : fb === null ? fa : null));
  if (target && target !== String(x.lagerort || "").trim() && confirm(`„${x.name}“ steht jetzt in „${target}“.\n\nFach auch auf „${target}“ ändern?\n(Abbrechen = Fach „${x.lagerort || "ohne Fach"}“ behalten)`)) {
  list[i] = Object.assign({}, x, { lagerort: target });
  return ` · Fach: ${target}`;
@@ -8263,7 +8298,7 @@
  onDelete: y => feDelete(y),
  onCommit: (list, info) => {
  let extra = "";
- if (info.kind === "move") extra = feFachFix(list, info.item);
+ if (info.kind === "move") extra = feFachFix(list, info.item, info.fachHint);
  fePersist(list, [], info.kind === "swap" ? `⇄ „${esc(info.a.name)}“ und „${esc(info.b.name)}“ getauscht` : `↕️ „${esc(info.item.name)}“ → Pos ${info.to + 1}${esc(extra)}`);
  }
  });
@@ -8653,7 +8688,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.27-4";
+ const APP_VERSION = "2026.11.27-5";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
