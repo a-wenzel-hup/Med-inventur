@@ -1352,7 +1352,8 @@
  .lg-find { position: relative; margin: 4px 0 8px; }
  .lg-find input { width: 100%; height: 38px !important; text-align: left !important; }
  .lg-find-res { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
- .lg-find-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; }
+ .lg-find-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; width: 100%; text-align: left; background: var(--card-bg); color: var(--text); font-family: inherit; cursor: pointer; }
+ .lg-find-row:hover, .lg-find-row:active { border-color: var(--primary); background: var(--highlight-row); }
  .lg-find-row .n { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
  .lg-find-row .o { font-weight: 800; color: var(--primary); white-space: nowrap; }
  .lg-tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
@@ -3736,6 +3737,9 @@
  // EINSTELLUNGEN (⚙️ oben rechts): Google-Verbindung, Zugangsschlüssel, Terminal-PIN
  // =========================================================================
  const CHANGELOG = [
+ ["2026.11.27-13", "3.7", [
+ "🔎 „Wo liegt …?“: Treffer antippen öffnet den Artikel direkt mit seinen Stammdaten (Name, Soll, Min, Lagerort, MHD, ⭐ …) – speichern wie gewohnt sofort.",
+ ]],
  ["2026.11.27-12", "3.7", [
  "Installierte App: Status- und Navigationsleiste in der Hintergrundfarbe der App (hell/dunkel) statt blauer Streifen.",
  "Neu auf der Startseite der Bestandsprüfung: 🧰 Lager-Werkzeuge – ohne erst eine Prüfung zu starten.",
@@ -9373,7 +9377,19 @@
 
  // 🔎 Wo liegt …?
  function toolFindWarm() { if (!allItems.length && !(toolCache && Date.now() - toolCache.at < 120000)) toolItems(true).catch(() => {}); }
- let toolFindTimer = null;
+ let toolFindTimer = null, toolFindHits = [];
+ // Treffer antippen -> Artikel in „Zwischenbestellung / einzelner Artikel“ öffnen, gleich mit den Stammdaten
+ async function toolFindOpen(i) {
+ const hit = toolFindHits[i]; if (!hit) return;
+ const key = normName(hit.name), ort = normName(hit.lagerort), offset = hit.origOffset;
+ toolCache = null; // nach Änderungen frisch lesen
+ await openZwPanel();
+ if (document.getElementById("zw-overlay").style.display !== "flex") return;
+ const it = allItems.find(x => normName(x.name) === key && x.origOffset === offset) || allItems.find(x => normName(x.name) === key && normName(x.lagerort) === ort) || allItems.find(x => normName(x.name) === key);
+ if (!it) { showToast("Artikel nicht mehr in der Liste gefunden.", "warn"); return; }
+ zwSel = it; zwEdit = null;
+ zwEditOpen();
+ }
  function toolFind() {
  clearTimeout(toolFindTimer);
  toolFindTimer = setTimeout(async () => {
@@ -9385,10 +9401,11 @@
  if (normName(document.getElementById("lg-find").value) !== q) return;
  const words = q.split(" ");
  const hits = items.filter(it => { const n = normName(it.name + " " + (it.bemerkung || "")); return words.every(w => n.includes(w)); });
- box.innerHTML = hits.slice(0, 8).map(it => {
+ toolFindHits = hits.slice(0, 8);
+ box.innerHTML = toolFindHits.map((it, hi) => {
  const d = it.mhd ? mhdDiffDays(it.mhd) : null;
  const st = d === null ? "" : d < 0 ? `<span class="mx-badge st-red">abgelaufen ${fmtDateDE(it.mhd)}</span>` : d <= mhdWindow() ? `<span class="mx-badge st-orange">MHD ${fmtDateDE(it.mhd)}</span>` : `<span class="mx-sub">MHD ${fmtDateDE(it.mhd)}</span>`;
- return `<div class="lg-find-row"><span class="n">${esc(it.name)}${it.exklusiv ? " ⭐" : ""} <span class="mx-sub">· Soll ${esc(it.soll)}${it.min ? ` · Min ${esc(it.min)}` : ""}</span> ${st}</span><span class="o">📍 ${esc((it.lagerort || "").trim() || "ohne Lagerort")}</span></div>`;
+ return `<button type="button" class="lg-find-row" onclick="toolFindOpen(${hi})" title="Antippen = Stammdaten öffnen"><span class="n">${esc(it.name)}${it.exklusiv ? " ⭐" : ""} <span class="mx-sub">· Soll ${esc(it.soll)}${it.min ? ` · Min ${esc(it.min)}` : ""}</span> ${st}</span><span class="o">📍 ${esc((it.lagerort || "").trim() || "ohne Lagerort")} ›</span></button>`;
  }).join("") + (hits.length > 8 ? `<div class="ho-sub">+ ${hits.length - 8} weitere – genauer suchen</div>` : "") + (hits.length ? "" : `<div class="ho-sub">Nichts gefunden.</div>`);
  }, 180);
  }
@@ -9564,7 +9581,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.27-12";
+ const APP_VERSION = "2026.11.27-13";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
