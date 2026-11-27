@@ -7,7 +7,7 @@
 
 <!-- PWA / Web-App Unterstützung -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1F4E79">
+<meta name="theme-color" content="#f1f5f9">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1038,11 +1038,14 @@
  #print-area h1 { font-size: 15pt; margin: 0 0 1mm 0; }
  #print-area h2 { font-size: 12.5pt; margin: 0 0 2mm 0; padding: 1.5mm 2.5mm; background: #e8eef5 !important; border-left: 4px solid #1F4E79; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
  #print-area .pl-meta { font-size: 8.5pt; color: #333; margin-bottom: 4mm; display: flex; justify-content: space-between; }
- #print-area table { width: 99.5%; border-collapse: collapse; margin-bottom: 5mm; table-layout: fixed; }
+ /* Linien: jede Zelle zeichnet ihre eigenen (separate statt collapse) – sonst lässt Chrome beim Drucken einzelne Linien weg */
+ #print-area table { width: 99.5%; border-collapse: separate; border-spacing: 0; margin-bottom: 5mm; table-layout: fixed; }
  #print-area td { overflow-wrap: anywhere; }
  #print-area thead { display: table-header-group; }
  #print-area tr { break-inside: avoid; page-break-inside: avoid; }
- #print-area th, #print-area td { border: 0.6pt solid #555; padding: 1.4mm 1.6mm; text-align: left; vertical-align: middle; }
+ #print-area th, #print-area td { border: 0; border-right: 1px solid #c2c2c2; border-bottom: 1px solid #c2c2c2; padding: 1.4mm 1.6mm; text-align: left; vertical-align: middle; }
+ #print-area th { border-top: 1px solid #c2c2c2; }
+ #print-area th:first-child, #print-area td:first-child { border-left: 1px solid #c2c2c2; }
  #print-area th { background: #f0f0f0 !important; font-size: 8.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
  #print-area td.c, #print-area th.c { text-align: center; }
  #print-area td.num { text-align: center; font-weight: bold; }
@@ -1052,7 +1055,12 @@
  #print-area table.fz-full { font-size: 8.5pt; }
  #print-area table.fz-full th, #print-area table.fz-full td { padding: 0.9mm 1.4mm; }
  #print-area tr.fach td { background: #e8eef5 !important; font-weight: bold; border-left: 3px solid #1F4E79; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
- #print-area tr.bad td { background: #eeeeee !important; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+ #print-area tr.bad td { background: #fbe1e1 !important; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+ #print-area .sign h1 { font-size: 24pt; margin-bottom: 1mm; }
+ #print-area .sign .pl-meta { font-size: 9pt; }
+ #print-area .sign table { font-size: 11.5pt; }
+ #print-area .sign td, #print-area .sign th { padding: 2mm 2.2mm; }
+ #print-area tr.soon td { background: #fdf1d6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
  }
 
  /* =========================================================================
@@ -1339,6 +1347,29 @@
  .lg-opt input { width: 18px; height: 18px; flex: none; margin: 0; }
  .lg-btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 2px; }
  .lg-btn-row .btn-action { width: 100%; min-height: 40px; justify-content: center; font-size: 13px; }
+ /* Lager-Werkzeuge auf der Startseite */
+ .lg-tools { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card-bg); margin-top: 12px; }
+ .lg-find { position: relative; margin: 4px 0 8px; }
+ .lg-find input { width: 100%; height: 38px !important; text-align: left !important; }
+ .lg-find-res { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+ .lg-find-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; }
+ .lg-find-row .n { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+ .lg-find-row .o { font-weight: 800; color: var(--primary); white-space: nowrap; }
+ .lg-tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+ .lg-tool { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-gray); color: var(--text-main); cursor: pointer; font: inherit; min-height: 64px; }
+ .lg-tool:hover { border-color: var(--primary); }
+ .lg-tool b { font-size: 13px; }
+ .lg-tool .s { font-size: 11px; color: var(--text-muted); line-height: 1.25; }
+ .lg-tool .i { font-size: 18px; line-height: 1; }
+ .tool-list { max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin-top: 6px; }
+ .tool-list label { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; cursor: pointer; }
+ .tool-list label input { width: 17px; height: 17px; margin: 0; flex: none; }
+ .tool-issue { border-bottom: 1px solid var(--border); padding: 6px 0; font-size: 12.5px; }
+ .tool-issue:last-child { border-bottom: none; }
+ .tool-issue summary { cursor: pointer; font-weight: 700; }
+ .tool-issue ul { margin: 4px 0 2px 18px; padding: 0; }
+ .tool-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; margin-top: 8px; }
+ .tool-row select, .tool-row input[type=number] { width: auto !important; min-width: 90px; height: 34px !important; }
  .set-sec { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
  .set-h { font-weight: 800; margin-bottom: 8px; }
  .set-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -1455,6 +1486,20 @@
  </div>
  </div>
 
+
+ <div class="lg-tools">
+ <div class="lg-h">🧰 Lager-Werkzeuge</div>
+ <div class="lg-find"><input type="search" id="lg-find" placeholder="🔎 Wo liegt …? Artikel suchen" autocomplete="off" oninput="toolFind()" onfocus="toolFindWarm()"></div>
+ <div id="lg-find-res" class="lg-find-res"></div>
+ <div class="lg-tool-grid">
+ <button type="button" class="lg-tool" onclick="toolShelfSigns()"><span class="i">🏷️</span><b>Schrankbestückung</b><span class="s">Was in welchen Schrank gehört – zum Aufhängen, je Schrank eine Seite</span></button>
+ <button type="button" class="lg-tool" onclick="toolPrintList()"><span class="i">🖨️</span><b>Bestandsliste</b><span class="s">Zum Abhaken mit Ist, MHD und Handzeichen</span></button>
+ <button type="button" class="lg-tool" onclick="toolMhdPrint()"><span class="i">⏳</span><b>Verfallsliste</b><span class="s">Abgelaufenes & bald Ablaufendes nach Schrank</span></button>
+ <button type="button" class="lg-tool" onclick="toolVehicleSigns()"><span class="i">🚑</span><b>Fahrzeugbestückung</b><span class="s">Sollbestand je Fach eines Fahrzeugs</span></button>
+ <button type="button" class="lg-tool" onclick="toolDataCheck()"><span class="i">🩺</span><b>Datencheck</b><span class="s">Doppelte, ohne Lagerort, nicht in der Bestellliste …</span></button>
+ <button type="button" class="lg-tool" onclick="toolExcel()"><span class="i">📥</span><b>Excel-Export</b><span class="s">Ganze Artikelliste als .xlsx</span></button>
+ </div>
+ </div>
 
  <div id="gsheet-status" style="display: none; font-size: 12px; margin-top: 6px; color: var(--primary); font-weight: 600; text-align: center;">
  ⏳ Lade Daten...
@@ -2027,8 +2072,12 @@
  <button type="button" class="sheet-close" onclick="closeSettings()" aria-label="Schließen">✕</button>
  </div>
  <div class="mx-body">
- <details class="set-sec">
- <summary class="set-h">🔗 Verbindung zu Google <span class="set-sub">Tabellen-Link, Skript-Adresse, Zugangsschlüssel</span></summary>
+ <details class="set-sec" id="set-server" style="display: none;" open>
+ <summary class="set-h">🖥️ Server <span class="set-sub">Stand, Sicherungen, Übernahme aus Google</span></summary>
+ <div class="details-content" id="srv-box"></div>
+ </details>
+ <details class="set-sec" id="set-google">
+ <summary class="set-h" id="set-google-h">🔗 Verbindung zu Google <span class="set-sub">Tabellen-Link, Skript-Adresse, Zugangsschlüssel</span></summary>
  <div class="details-content">
  <div class="form-group-sm" style="margin-bottom: 8px;">
  <label for="gsheet-url" style="color: #0f9d58; font-weight: 700;">Google Sheets Link (Lesen):</label>
@@ -2038,7 +2087,7 @@
  <div class="form-group-sm" style="margin-bottom: 8px;">
  <div style="display: flex; justify-content: space-between; align-items: center;">
  <label for="gsheet-api-url" style="color: var(--primary); font-weight: 700;">Apps Script Web-App URL:</label>
- <a href="javascript:void(0)" onclick="testConnection()" style="font-size: 11px; text-decoration: underline; color: var(--primary);">🔍 Verbindung testen</a>
+ <a href="javascript:void(0)" id="lnk-test-conn" onclick="testConnection()" style="font-size: 11px; text-decoration: underline; color: var(--primary);">🔍 Verbindung testen</a>
  </div>
  <input type="text" id="gsheet-api-url" value="https://script.google.com/macros/s/AKfycbxEvdXgZTFucpSQfDF83JFLEQ3zyteAOypn0ZPynOrz4jxwaKw-4ziKXCXgsrnU2__x/exec" style="margin-top: 4px;">
  <div id="api-test-status" style="font-size: 11px; font-weight: 700; margin-top: 4px;"></div>
@@ -2093,7 +2142,7 @@
  <div class="rm-line rm-test">Test: <select id="rem_test_who" style="width: auto !important; min-width: 160px; height: 34px !important;"></select>
  <button type="button" class="pbtn pbtn-sm" onclick="sendTestMail()">📨 Test-Erinnerung</button>
  <button type="button" class="pbtn pbtn-sm" onclick="sendTestMail('mhd')">📨 Test-Verfallsliste</button></div>
- <div class="ho-sub">Die Mails verschickt das Google-Skript jeden Morgen (ab Apps Script 2.7, einmal „automatikEinrichten“ ausführen). Jede Erinnerung geht nur einmal raus, erledigte Zyklen bekommen keine. Bei den Verfalls-Warnungen wird jeder Artikel einmal gemeldet, wenn er ins Warnfenster kommt, und noch einmal, wenn er abgelaufen ist – nach einem neuen MHD geht es von vorn los.</div>
+ <div class="ho-sub" id="mail-auto-hint">Die Mails verschickt das Google-Skript jeden Morgen (ab Apps Script 2.7, einmal „automatikEinrichten“ ausführen). Jede Erinnerung geht nur einmal raus, erledigte Zyklen bekommen keine. Bei den Verfalls-Warnungen wird jeder Artikel einmal gemeldet, wenn er ins Warnfenster kommt, und noch einmal, wenn er abgelaufen ist – nach einem neuen MHD geht es von vorn los.</div>
  </div>
  </div>
 
@@ -2191,6 +2240,18 @@
  </div>
 </div>
 
+<!-- LAGER-WERKZEUGE: Auswahl-Fenster -->
+<div id="tool-overlay" class="modal-overlay" style="display: none;" onclick="if (event.target === this) toolClose()">
+ <div class="modal-box finish-box" style="max-width: 560px;">
+ <h3 id="tool-title"></h3>
+ <div id="tool-body"></div>
+ <div style="display: flex; gap: 6px; margin-top: 12px;">
+ <button type="button" class="btn-sub" onclick="toolClose()">Schließen</button>
+ <button type="button" class="btn-main" id="tool-ok"></button>
+ </div>
+ </div>
+</div>
+
 <!-- BESTANDSLISTE DRUCKEN -->
 <div id="print-overlay" class="modal-overlay" style="display: none;" onclick="if (event.target === this) closePrintList()">
  <div class="modal-box finish-box">
@@ -2236,6 +2297,9 @@
  // =========================================================================
  const AUTH_HASH = "4cf902947292a75664d9a6769017372f5d2d161501c869c33aa6ddae21a2be83";
  const ACTIVE_APP_URL = "https://script.google.com/macros/s/AKfycbxEvdXgZTFucpSQfDF83JFLEQ3zyteAOypn0ZPynOrz4jxwaKw-4ziKXCXgsrnU2__x/exec";
+ // Läuft das Terminal auf dem eigenen Server (Docker, index.php), steht hier window.RWS_SERVER.
+ // Dann gehen alle Lese-/Schreibzugriffe an api.php statt an Google – sonst bleibt alles wie gehabt.
+ const SRV = !!window.RWS_SERVER;
 
  const LS = {
  get(key, fallback) {
@@ -2261,8 +2325,8 @@
  const el = document.getElementById("loader");
  if (!el) return;
  loaderCount++;
- document.getElementById("loader-text").textContent = text || "Lade …";
- document.getElementById("loader-sub").textContent = sub || "";
+ document.getElementById("loader-text").textContent = srvTxt(text || "Lade …");
+ document.getElementById("loader-sub").textContent = srvTxt(sub || "");
  document.getElementById("loader-skip").style.visibility = "hidden";
  el.classList.add("show");
  clearTimeout(loaderSkipTimer);
@@ -2304,26 +2368,32 @@
  d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
  }
  const KEY_APIKEY = "rw_sassnitz_api_key";
- function getApiKey() {
+ // g…() = immer Google (im Server-Modus nur noch für „Aus Google Sheets übernehmen“)
+ function gKey() {
  const el = document.getElementById("gsheet-api-key");
  return ((el && el.value) || LS.getRaw(KEY_APIKEY) || "").trim();
  }
- // GET-Adresse ans Skript – immer mit Schlüssel
- function scriptUrl(query) {
- const url = getApiUrl();
- return url + (url.includes("?") ? "&" : "?") + query + "&key=" + encodeURIComponent(getApiKey());
+ function getApiKey() { return SRV ? "server" : gKey(); }
+ function gScriptUrl(query) {
+ const url = gApiUrl();
+ return url + (url.includes("?") ? "&" : "?") + query + "&key=" + encodeURIComponent(gKey());
  }
- function getApiUrl() {
+ // GET-Adresse ans Skript – immer mit Schlüssel
+ function scriptUrl(query) { return SRV ? "api.php?" + query : gScriptUrl(query); }
+ function gApiUrl() {
  return (document.getElementById("gsheet-api-url").value || "").trim() || ACTIVE_APP_URL;
  }
- function getSheetId() {
+ function getApiUrl() { return SRV ? "api.php" : gApiUrl(); }
+ function gSheetId() {
  const input = (document.getElementById("gsheet-url").value || "").trim();
  const m = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
  return m ? m[1] : null;
  }
+ function getSheetId() { return SRV ? "server" : gSheetId(); }
 
  let toastTimer = null;
  function showToast(msg, type = "", ms = 3800) {
+ msg = srvTxt(msg);
  const t = document.getElementById("toast");
  t.className = "toast " + type;
  t.innerHTML = msg;
@@ -2341,7 +2411,60 @@
  // =========================================================================
  // VERBINDUNG ZU GOOGLE (Lesen per gviz, Schreiben per Apps Script)
  // =========================================================================
+ // Server-Modus: Texte „Google …“ in der Oberfläche passend umschreiben
+ let srvRaw = false; // während der Übernahme aus Google nichts umschreiben
+ const SRV_WORDS = [[/(in|auf) (die|der|den) Google-Tabelle/g, "auf dem Server"], [/(in|aus|an|nach) Google[- ]Sheets?/g, (m, p) => ({ in: "auf dem Server", aus: "vom Server", an: "an den Server", nach: "auf den Server" })[p]],
+ [/(in|aus|an|nach) Google\b/g, (m, p) => ({ in: "auf dem Server", aus: "vom Server", an: "an den Server", nach: "auf den Server" })[p]],
+ [/Google-Tabelle/g, "Server-Liste"], [/Google[- ]Sheets?/g, "Server"], [/(das |dem )?Google-Skript/g, "der Server"], [/Apps[- ]Script/g, "Server"], [/Google/g, "Server"]];
+ function srvTxt(t) {
+ if (!SRV || srvRaw || typeof t !== "string" || !/Google|Apps[- ]Script/.test(t)) return t;
+ return SRV_WORDS.reduce((a, [re, to]) => a.replace(re, to), t);
+ }
+ function srvRewriteDom(root) {
+ if (!SRV) return;
+ const skip = el => el && el.closest && el.closest("#set-google, #set-server, script, style, textarea");
+ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+ const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+ nodes.forEach(n => { if (!skip(n.parentElement) && /Google|Apps[- ]Script/.test(n.nodeValue)) n.nodeValue = srvTxt(n.nodeValue); });
+ root.querySelectorAll("[title]").forEach(el => { if (!skip(el)) el.title = srvTxt(el.title); });
+ }
+ if (SRV) {
+ const _alert = window.alert.bind(window), _confirm = window.confirm.bind(window);
+ window.alert = m => _alert(srvTxt(String(m)));
+ window.confirm = m => _confirm(srvTxt(String(m)));
+ }
+ // Anfrage an den eigenen Server (api.php). 401 = Anmeldung abgelaufen -> PIN-Bildschirm.
+ async function srvFetch(url, opts, ms) {
+ const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms || 60000);
+ let res;
+ try { res = await fetch(url, Object.assign({ credentials: "same-origin", cache: "no-store", signal: ctl.signal }, opts || {})); }
+ catch (e) { throw new Error(e && e.name === "AbortError" ? "Zeitüberschreitung – der Server antwortet nicht." : "Server nicht erreichbar (kein Netz?)."); }
+ finally { clearTimeout(timer); }
+ let data = null; try { data = await res.json(); } catch (_) {}
+ if (res.status === 401) { srvAuthLost(); throw new Error("Bitte neu anmelden (PIN) – die Anmeldung ist abgelaufen."); }
+ if (!data) throw new Error("Fehler auf dem Server (" + res.status + ").");
+ return data;
+ }
+ let srvUnlocked = false;
+ function srvAuthLost() {
+ if (isLocked()) return;
+ saveDraftNow();
+ document.getElementById("app-main-content").style.display = "none";
+ document.getElementById("screen-auth").style.display = "";
+ const e = document.getElementById("pin-error-msg"); if (e) e.innerText = "Die Anmeldung ist abgelaufen – bitte PIN neu eingeben. Es geht nichts verloren.";
+ const i = document.getElementById("input-pin"); if (i) { i.value = ""; i.focus(); }
+ }
  function gvizQuery(sheetId, params) {
+ if (!SRV) return gvizGoogle(sheetId, params);
+ return srvFetch("api.php?gviz=1" + params).then(data => {
+ if (!data || data.status === "error" || !data.table) {
+ const e = data && data.errors && data.errors[0];
+ throw new Error(e ? (e.detailed_message || e.message) : "Liste konnte nicht geladen werden");
+ }
+ return data;
+ });
+ }
+ function gvizGoogle(sheetId, params) {
  return new Promise((resolve, reject) => {
  const cb = "gviz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
  const s = document.createElement("script");
@@ -2364,8 +2487,15 @@
  // Ein altes Script (ohne CORS-Antwort) wird per no-cors weiterhin bedient, dann ohne Bestätigung.
  // Alle Aktionen sind so gebaut, dass doppeltes Senden nichts kaputt macht.
  async function postToScript(payload) {
- const apiUrl = getApiUrl();
- const body = JSON.stringify(Object.assign({}, payload, { key: getApiKey() }));
+ if (SRV) {
+ const data = await srvFetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, payload.action === "IMPORT_ALL" ? 600000 : 90000);
+ if (data.ok === false) throw new Error(data.error || "Fehler auf dem Server");
+ return Object.assign({ confirmed: true }, data);
+ }
+ return postTo(getApiUrl(), getApiKey(), payload);
+ }
+ async function postTo(apiUrl, apiKey, payload) {
+ const body = JSON.stringify(Object.assign({}, payload, { key: apiKey }));
  try {
  const res = await fetch(apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow" });
  const txt = await res.text();
@@ -2450,9 +2580,24 @@
  const errorEl = document.getElementById("pin-error-msg");
  const entered = inputEl.value.trim();
  if (!entered) { errorEl.innerText = "Bitte PIN eingeben."; return; }
+ if (SRV) {
+ // Der Server prüft die PIN (mit Sperre nach mehreren Fehlversuchen) und merkt sich die Anmeldung
+ try {
+ const d = await srvFetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "LOGIN", pin: entered }) });
+ if (d.ok === false) throw new Error(d.error || "Anmeldung fehlgeschlagen");
+ } catch (e) { errorEl.innerText = e.message; inputEl.value = ""; inputEl.focus(); return; }
+ inputEl.value = ""; errorEl.innerText = "";
+ scriptInfo = null; scriptInfoAt = 0;
+ if (srvUnlocked) { // nur neu angemeldet (Sitzung war abgelaufen) – einfach weiterarbeiten
+ document.getElementById("screen-auth").style.display = "none";
+ document.getElementById("app-main-content").style.display = "block";
+ return;
+ }
+ srvUnlocked = true;
+ }
  const currentSavedHash = LS.getRaw("rw_sassnitz_custom_pin_hash") || AUTH_HASH;
- const hash = await computeSha256(entered);
- if (hash === currentSavedHash) {
+ const hash = SRV ? "" : await computeSha256(entered);
+ if (SRV || hash === currentSavedHash) {
  document.getElementById("screen-auth").style.display = "none";
  document.getElementById("app-main-content").style.display = "block";
  initTable();
@@ -2499,6 +2644,9 @@
  function setThemeButton(isDark) {
  const btn = document.getElementById("dark-toggle-btn");
  if (btn) btn.innerHTML = isDark ? "☀️" : "🌙";
+ // Statusleiste/Systemleisten der installierten App in der Hintergrundfarbe (statt blauer Streifen)
+ const meta = document.querySelector('meta[name="theme-color"]');
+ if (meta) meta.setAttribute("content", isDark ? "#0f172a" : "#f1f5f9");
  }
  function toggleDarkTheme() {
  const isDark = document.body.classList.toggle("dark-theme");
@@ -2806,15 +2954,14 @@
  }
 
  async function loadFromGoogleSheet() {
- const input = document.getElementById("gsheet-url").value.trim();
+ const input = SRV ? "server" : document.getElementById("gsheet-url").value.trim();
  const tabName = document.getElementById("gsheet-tab-name").value.trim() || "Prüfung Verfallsdatum";
  if (!input) { alert("Bitte geben Sie einen Google Sheets Link ein."); return; }
  if (!confirmDiscardUnsaved()) return;
  const other = cloudWizOffer(LS.get(KEY_DRAFT, null));
  if (other && !confirm(`Es gibt eine begonnene Prüfung von „${other.device}“ (${fmtDateTimeDE(other.at)}, ${other.info}).\n\nTrotzdem neu anfangen? Die begonnene Prüfung wird dann verworfen.\n\n(Abbrechen = zurück, dort „▶ Hier fortsetzen“ wählen)`)) return;
  if (other) { cloudWizDelete(); }
- LS.setRaw("saved_gsheet_url", input);
- LS.setRaw("saved_gsheet_tab", tabName);
+ if (!SRV) { LS.setRaw("saved_gsheet_url", input); LS.setRaw("saved_gsheet_tab", tabName); }
  const sheetId = getSheetId();
  if (!sheetId) { alert("Ungültiger Link. Die URL muss '/spreadsheets/d/...' enthalten."); return; }
  const gidMatch = input.match(/[?&#]gid=([0-9]+)/);
@@ -2848,9 +2995,9 @@
  }
  }
 
- async function fetchSheetMatrix(sheetId, tabName, gidMatch) {
+ async function fetchSheetMatrix(sheetId, tabName, gidMatch, fromGoogle) {
  const params = (gidMatch && gidMatch[1]) ? `&gid=${gidMatch[1]}` : `&sheet=${encodeURIComponent(tabName)}`;
- const data = await gvizQuery(sheetId, params);
+ const data = await (fromGoogle ? gvizGoogle(sheetId, params) : gvizQuery(sheetId, params));
  const matrix = [];
  matrix.push((data.table.cols || []).map(c => (c.label || "").trim()));
  (data.table.rows || []).forEach(r => {
@@ -3589,6 +3736,23 @@
  // EINSTELLUNGEN (⚙️ oben rechts): Google-Verbindung, Zugangsschlüssel, Terminal-PIN
  // =========================================================================
  const CHANGELOG = [
+ ["2026.11.27-12", "3.7", [
+ "Installierte App: Status- und Navigationsleiste in der Hintergrundfarbe der App (hell/dunkel) statt blauer Streifen.",
+ "Neu auf der Startseite der Bestandsprüfung: 🧰 Lager-Werkzeuge – ohne erst eine Prüfung zu starten.",
+ "🔎 „Wo liegt …?“: Artikel suchen und sofort sehen, in welchem Schrank er liegt (mit Soll und MHD).",
+ "🏷️ Schrankbestückung zum Aufhängen (je Schrank eine Seite), ⏳ Verfallsliste nach Schrank, 🚑 Fahrzeugbestückung je Fach.",
+ "🩺 Datencheck: doppelte Namen, ohne Lagerort, Soll 0, Min > Soll, unplausibles MHD, nicht in der Bestellliste.",
+ "🖨️ Bestandsliste und 📥 Excel-Export jetzt auch direkt von der Startseite.",
+ ]],
+ ["2026.11.27-11", "3.7", [
+ "Fahrzeug-PDFs (Komplett- und Nachfüllliste): durchgehend feine graue Linien statt schwarzer, die teils fehlten.",
+ "Fehlende oder abgelaufene Artikel sind rötlich hinterlegt, bald ablaufende gelblich.",
+ ]],
+ ["2026.11.27-10", "3.7 / Server 1.0", [
+ "Neu: Das Terminal kann auch auf dem eigenen Server laufen (Docker, PHP + SQLite) – ohne Google. Gleiche Bedienung, alles in einer Datenbank-Datei, tägliche Sicherung.",
+ "Auf dem Server: ⚙️ Einstellungen → 🖥️ Server → „⬇️ Aus Google Sheets übernehmen“ holt den kompletten aktuellen Stand aus Google (so oft wie nötig, bis umgestellt wird).",
+ "Die GitHub-/Google-Version bleibt unverändert nutzbar.",
+ ]],
  ["2026.11.27", "3.7", [
  "Verschieben: Fächer bzw. Lagerorte sind feste Stellen in der Liste – „Ende von Fach 2“ und „Anfang von Fach 3“ sind zwei verschiedene Plätze. Überschrift antippen = als Erstes in dieses Fach, Artikel antippen = direkt darunter.",
  "Verschobenen Artikel mit einem Tipp wieder an die alte Stelle zurück.",
@@ -3630,6 +3794,7 @@
  }
  function openSettings() {
  renderChangelog();
+ if (SRV) renderServerBox();
  document.getElementById("set-overlay").style.display = "flex";
  document.body.style.overflow = "hidden";
  document.getElementById("set-ver").textContent = "Terminal " + APP_VERSION;
@@ -3702,8 +3867,173 @@
  }
  // gemeinsame PIN beim Start holen (die anderen Geräte übernehmen sie so automatisch)
  async function pinSync() {
- if (!getApiUrl() || !getApiKey()) return;
+ if (SRV || !getApiUrl() || !getApiKey()) return;
  try { const r = await postToScript({ action: "GET_PIN" }); if (r && r.pinHash) LS.setRaw("rw_sassnitz_custom_pin_hash", r.pinHash); } catch (_) {}
+ }
+
+ // =========================================================================
+ // SERVER-MODUS: Übersicht + „Aus Google Sheets übernehmen“
+ // =========================================================================
+ function srvSetup() {
+ document.title = document.title.replace(/Google/g, "Server");
+ const sec = document.getElementById("set-server"); if (sec) sec.style.display = "";
+ const h = document.getElementById("set-google-h");
+ if (h) h.innerHTML = `⬇️ Quelle für die Übernahme aus Google <span class="set-sub">nur für den Umzug – im Alltag wird Google nicht mehr benutzt</span>`;
+ const t = document.getElementById("lnk-test-conn"); if (t) t.style.display = "none";
+ const hint = document.getElementById("mail-auto-hint");
+ if (hint) hint.textContent = "Die Mails verschickt der Server jeden Morgen – sobald in seiner Datei .env „MAILS_AKTIV=ja“ steht (vorher nur Test-Mails und PIN-Codes). Jede Erinnerung geht nur einmal raus, erledigte Zyklen bekommen keine. Bei den Verfalls-Warnungen wird jeder Artikel einmal gemeldet, wenn er ins Warnfenster kommt, und noch einmal, wenn er abgelaufen ist – nach einem neuen MHD geht es von vorn los.";
+ srvRewriteDom(document.body);
+ // später eingeblendete Texte (Listen, Hinweise) ebenfalls umschreiben – nur prüfen, wenn „Google“ vorkommt
+ new MutationObserver(muts => {
+ if (srvRaw) return;
+ muts.forEach(m => m.addedNodes.forEach(n => {
+ if (n.nodeType === 3) { if (/Google|Apps[- ]Script/.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest("#set-google, #set-server"))) n.nodeValue = srvTxt(n.nodeValue); }
+ else if (n.nodeType === 1 && /Google|Apps[- ]Script/.test(n.textContent + (n.title || ""))) srvRewriteDom(n);
+ }));
+ }).observe(document.body, { childList: true, subtree: true });
+ }
+ async function renderServerBox() {
+ const box = document.getElementById("srv-box"); if (!box) return;
+ box.innerHTML = `<div class="ho-sub">Lade den Stand …</div>`;
+ let s = null;
+ try { s = (await postToScript({ action: "SERVER_INFO" })).server; } catch (e) { box.innerHTML = `<div class="ho-sub" style="color:var(--danger)">${esc(e.message)}</div>`; return; }
+ const imp = s.importedAt ? `zuletzt aus Google übernommen am <strong>${esc(fmtDateTimeDE(s.importedAt))}</strong>` : `<strong>noch nichts aus Google übernommen</strong>`;
+ box.innerHTML = `<div class="ho-sub" style="margin-bottom:8px;">Das Terminal läuft auf eurem eigenen Server (Version ${esc(s.version)}) – ${imp}.</div>
+ <div class="set-grid" style="margin-bottom:8px;">
+ <div>📦 <strong>${s.items}</strong> Artikel im Hauptlager · <strong>${s.mapping}</strong> Zeilen Bestellliste</div>
+ <div>🚑 <strong>${s.vehicles}</strong> Fahrzeuge/Schablonen · <strong>${s.checks}</strong> Kontrollen im Verlauf</div>
+ <div>🧾 <strong>${s.orders}</strong> Bestellungen · <strong>${s.cycles}</strong> Zyklen im Fristenplan</div>
+ <div>💾 ${s.backups ? `${s.backups} Sicherung(en), zuletzt ${esc(s.lastBackup.replace(/^terminal-|\.sqlite$/g, ""))}` : "noch keine Sicherung"}</div>
+ <div>📧 ${s.mail ? (s.mailsAktiv ? "E-Mail eingerichtet, automatische Mails <strong>an</strong>" : "E-Mail eingerichtet, automatische Mails <strong>aus</strong> (MAILS_AKTIV)") : "<span style='color:var(--warning, #b45309)'>E-Mail noch nicht eingerichtet (SMTP in .env)</span>"}</div>
+ </div>
+ <div style="display:flex; gap:8px; flex-wrap:wrap;">
+ <button type="button" class="pbtn pbtn-primary" onclick="srvImportFromGoogle()">⬇️ Aus Google Sheets übernehmen</button>
+ <button type="button" class="pbtn" onclick="srvMapEditor()">📋 Bestellliste bearbeiten</button>
+ <button type="button" class="pbtn" onclick="srvLogout()">🔒 Abmelden</button>
+ </div>
+ <div id="srv-map"></div>
+ <div class="ho-sub" style="margin-top:6px;">Übernimmt den kompletten aktuellen Stand aus Google (Artikel, Bestellliste, Fahrzeuge, Verlauf, Fristenplan, Bestellungen, Einstellungen, PIN) und <strong>ersetzt</strong> damit alles auf dem Server. Vorher legt der Server automatisch eine Sicherung an. Google selbst wird dabei nicht verändert. Die Quelle (Link, Skript-Adresse, 🔑 Schlüssel) steht darunter.</div>`;
+ }
+ async function srvMapEditor() {
+ const el = document.getElementById("srv-map"); if (!el) return;
+ if (el.dataset.open === "1") { el.dataset.open = ""; el.innerHTML = ""; return; }
+ el.dataset.open = "1"; el.innerHTML = `<div class="ho-sub">Lade …</div>`;
+ let pairs = [], names = [];
+ try {
+ const [m, mat] = await Promise.all([fetch(scriptUrl("action=mapping"), { credentials: "same-origin" }).then(r => r.json()), fetchSheetMatrix("server", "Prüfung Verfallsdatum")]);
+ pairs = (m && m.pairs) || []; names = parseStockMatrix(mat, false).items.map(i => i.name);
+ } catch (e) { el.innerHTML = `<div class="ho-sub" style="color:var(--danger)">${esc(e.message)}</div>`; return; }
+ const linked = new Set(pairs.map(p => normName(p.name)));
+ const free = names.filter(n => !linked.has(normName(n)));
+ el.innerHTML = `<div class="ho-sub" style="margin:10px 0 6px;">Links der Name in der Bestell-Liste des Hauptlagers, rechts euer Artikel. Dessen Bestellmenge landet bei der Übergabe in dieser Zeile. ${free.length} Artikel stehen in keiner Zeile.</div>
+ <div class="set-row" style="flex-wrap:wrap; gap:6px;"><input type="text" id="srv-map-hl" placeholder="Name beim Hauptlager" style="flex:1; min-width:160px;">
+ <input type="text" id="srv-map-art" list="srv-map-dl" placeholder="eigener Artikel" style="flex:1; min-width:160px;"><datalist id="srv-map-dl">${free.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+ <button type="button" class="pbtn pbtn-primary" onclick="srvMapAdd()">➕ Zeile</button></div>
+ <div style="max-height:320px; overflow:auto; border:1px solid var(--border); border-radius:8px; margin-top:6px;">
+ ${pairs.map(p => `<div class="set-row" style="padding:4px 8px; border-bottom:1px solid var(--border); justify-content:space-between;"><span><strong>${esc(p.hl)}</strong> → ${esc(p.name)}</span>
+ <button type="button" class="mgr-mini" data-hl="${esc(p.hl)}" onclick="srvMapRemove(this.dataset.hl)" title="Zeile entfernen">✕</button></div>`).join("") || `<div class="ho-sub" style="padding:8px;">Noch leer – erst „Aus Google Sheets übernehmen“.</div>`}
+ </div>`;
+ }
+ async function srvMapAdd() {
+ const hl = document.getElementById("srv-map-hl").value.trim(), art = document.getElementById("srv-map-art").value.trim();
+ if (!hl || !art) { alert("Bitte beide Namen eintragen."); return; }
+ if (await srvMapToList(art, hl)) { const el = document.getElementById("srv-map"); el.dataset.open = ""; srvMapEditor(); }
+ }
+ async function srvMapRemove(hl) {
+ if (!confirm(`Zeile „${hl}“ aus der Bestellliste entfernen?`)) return;
+ try { await postToScript({ action: "MAP_SET", hl, name: "" }); } catch (e) { alert("⚠️ " + e.message); return; }
+ sheetMapCache = null; sheetMapPairs = null;
+ const el = document.getElementById("srv-map"); el.dataset.open = ""; srvMapEditor();
+ }
+ async function srvLogout() {
+ try { await postToScript({ action: "LOGOUT" }); } catch (_) {}
+ location.reload();
+ }
+ // Liest alles aus Google (wie bisher per Lesezugriff + Apps Script) und schickt es in einem Rutsch an den Server
+ async function srvImportFromGoogle() {
+ const sid = gSheetId(), url = gApiUrl(), key = gKey();
+ if (!sid || !url || !key) { srvRaw = true; alert("Bitte zuerst unten bei „Quelle für die Übernahme aus Google“ den Google-Sheets-Link, die Skript-Adresse und den 🔑 Zugangsschlüssel eintragen und speichern."); srvRaw = false; return; }
+ srvRaw = true; // Texte hier ausdrücklich über Google
+ if (!confirm("Alles auf dem Server wird durch den aktuellen Stand aus Google Sheets ERSETZT.\n\nVorher legt der Server automatisch eine Sicherung an. Google selbst wird nicht verändert.\n\nTipp: Angefangene Fahrzeugkontrollen vorher abschließen – die werden nicht übernommen.\n\nJetzt übernehmen?")) { srvRaw = false; return; }
+ LS.setRaw(KEY_APIKEY, key); LS.setRaw("saved_gsheet_url", document.getElementById("gsheet-url").value.trim()); LS.setRaw("saved_gsheet_api", url);
+ srvRaw = true;
+ const step = t => { const el = document.getElementById("loader-sub"); if (el) el.textContent = t; };
+ const G = payload => postTo(url, key, payload);
+ const gGet = async q => { const r = await fetch(gScriptUrl(q), { redirect: "follow" }); return JSON.parse(await r.text()); };
+ const cv = c => !c ? "" : (typeof c.v === "string" && c.v.startsWith("Date(")) ? parseGvizDate(c.v, c.f) : (c.v !== null && c.v !== undefined ? c.v : (c.f || ""));
+ const rowsOf = d => (d && d.table && d.table.rows || []).map(r => (r && r.c ? r.c : []).map(cv));
+ const label0 = d => String(d && d.table && d.table.cols && d.table.cols[0] && d.table.cols[0].label || "").toLowerCase();
+ showLoader("Übernehme aus Google Sheets …", "Prüfe die Verbindung …", false);
+ try {
+ const ping = await gGet("action=ping");
+ if (!ping || !ping.ok) throw new Error("Das Google-Skript ist nicht erreichbar.");
+ if (!ping.keyOk) throw new Error("Der 🔑 Zugangsschlüssel für Google ist falsch.");
+ if ((parseFloat(ping.version) || 0) < 3.4) throw new Error(`Auf Google läuft Apps Script ${ping.version} – für die Übernahme wird mindestens 3.4 gebraucht (am besten 3.7).`);
+ const tab = document.getElementById("gsheet-tab-name").value.trim() || "Prüfung Verfallsdatum";
+ step(`Artikelliste „${tab}“ …`);
+ const P = parseStockMatrix(await fetchSheetMatrix(sid, tab, null, true), false);
+ if (!P.items.length) throw new Error("In Google wurden keine Artikel gefunden – es wurde nichts übernommen.");
+ step("Bestellliste (Zuordnungen) …");
+ const mp = await gGet("action=mapping&sheet=" + encodeURIComponent(tab));
+ if (!mp || !mp.ok) throw new Error("Bestellliste: " + ((mp && mp.error) || "nicht lesbar"));
+ step("Einstellungen, Fristenplan, Bestellhistorie, Verlauf …");
+ const [cfgT, planT, histT, chkT] = await Promise.all(["Terminal_Einstellungen", "Kontrollplaner", "Bestellhistorie", "Fahrzeug_Kontrollen"]
+ .map(n => gvizGoogle(sid, "&headers=1&sheet=" + encodeURIComponent(n)).catch(() => null)));
+ const config = [], staff = [];
+ if (label0(cfgT).includes("kategorie")) rowsOf(cfgT).forEach(r => {
+ const cat = String(r[0]).trim(), k = String(r[1]).trim(), v = String(r[2] === undefined ? "" : r[2]);
+ if (cat === "Regel" && k) config.push([k, v]); else if (cat === "Personal" && v.trim()) staff.push(v.trim());
+ });
+ const cycles = [];
+ if (label0(planT).includes("schl")) rowsOf(planT).forEach(r => {
+ const k = String(r[0]).trim(); if (!/^\d{4}_\d{2}(_T[12])?$/.test(k)) return;
+ const dl = /^\d{4}-\d{2}-\d{2}$/.test(String(r[4])) ? fmtDateDE(r[4]) : String(r[4]);
+ const t = x => x === true || ["1", "true", "ja", "wahr", "x"].includes(String(x).toLowerCase());
+ cycles.push({ key: k, year: r[1], orderNum: r[2], month: r[3], deadline: dl, person: r[5], done_date: r[6], chk_verfall: t(r[7]), order_sent: t(r[8]), rtw_exp: r[9], nef_exp: r[10], sign: r[11], order_id: r[12], note: r[13] });
+ });
+ const orders = {};
+ if (label0(histT).includes("bestell")) Object.assign(orders, parseHistoryTable(histT));
+ step("Archiv früherer Jahre …");
+ const cur = new Date().getFullYear(), years = []; for (let y = cur; y >= 2024; y--) years.push(y);
+ const arch = await Promise.allSettled(years.map(y => gvizGoogle(sid, `&headers=1&sheet=${encodeURIComponent("Bestellhistorie_" + y)}`)));
+ arch.forEach((r, i) => {
+ if (r.status !== "fulfilled" || !label0(r.value).includes("bestell")) return;
+ const byId = parseHistoryTable(r.value);
+ Object.keys(byId).forEach(id => { if (!orders[id] && String(byId[id].date || byId[id].ts).slice(0, 4) === String(years[i])) orders[id] = byId[id]; });
+ });
+ step("Fahrzeuge …");
+ const vehicles = (await G({ action: "LIST_VEHICLES" })).vehicles || [];
+ step("Verlauf der Fahrzeugkontrollen …");
+ let checks = [];
+ if (label0(chkT) === "id") checks = rowsOf(chkT).filter(r => r[0]).map(r => ({ id: String(r[0]), at: String(r[1]), vehicle: String(r[2]), by: String(r[3]), mode: String(r[4]), changed: r[5], miss: r[6], ex: r[7], soon: r[8], data: r.slice(9).map(x => String(x === undefined ? "" : x)).join("") }));
+ // Lesefehler (z. B. abgeschnittene Daten) einzeln über das Skript nachholen
+ const bad = checks.filter(c => { try { JSON.parse(c.data); return false; } catch (_) { return true; } });
+ if (!checks.length && (parseFloat(ping.version) || 0) >= 3.4) {
+ const lst = (await G({ action: "LIST_VEHICLE_CHECKS", limit: 5000 }).catch(() => ({ checks: [] }))).checks || [];
+ checks = lst.reverse(); bad.push(...checks);
+ }
+ for (let i = 0; i < bad.length; i += 4) {
+ step(`Verlauf der Fahrzeugkontrollen … ${Math.min(i + 4, bad.length)}/${bad.length}`);
+ await Promise.all(bad.slice(i, i + 4).map(async c => { try { const r = await G({ action: "GET_VEHICLE_CHECK", id: c.id }); if (r.check) c.data = r.check.data; } catch (_) {} }));
+ }
+ step("Begonnene Prüfung & PIN …");
+ const drafts = ((await G({ action: "GET_DRAFTS", prefix: "" }).catch(() => ({ drafts: [] }))).drafts || []);
+ const pinHash = (parseFloat(ping.version) || 0) >= 3.6 ? ((await G({ action: "GET_PIN" }).catch(() => ({}))).pinHash || "") : "";
+ const data = { items: P.items, warnDays: P.warnDays, mapping: mp.pairs || [], config, staff, cycles, orders: Object.values(orders), vehicles, checks, drafts, pinHash };
+ step(`Schreibe auf den Server … (${P.items.length} Artikel, ${vehicles.length} Fahrzeuge, ${data.orders.length} Bestellungen)`);
+ const res = await postToScript({ action: "IMPORT_ALL", data });
+ hideLoader(true);
+ const im = res.imported || {};
+ // Alte Zwischenstände dieses Geräts verwerfen, damit nichts Veraltetes zurückgeschrieben wird
+ const keep = new Set(["rw_sassnitz_device", "rw_sassnitz_dark_mode", KEY_APIKEY, "saved_gsheet_url", "saved_gsheet_api", "saved_gsheet_tab"]);
+ Object.keys(localStorage).forEach(k => { if ((k.startsWith("rw_sassnitz_") || k.startsWith("saved_")) && !keep.has(k)) localStorage.removeItem(k); });
+ alert(`✅ Aus Google übernommen:\n\n• ${im.items} Artikel (Hauptlager), ${im.mapping} Zeilen Bestellliste${im.mappingMissing ? `\n  ⚠️ ohne passenden Artikel: ${im.mappingMissing.join(", ")}` : ""}\n• ${im.vehicles} Fahrzeuge/Schablonen, ${im.checks} Kontrollen im Verlauf\n• ${im.cycles} Zyklen, ${im.orders} Bestellungen\n• ${im.config} Einstellungen, ${staff.length} Mitarbeiter${pinHash ? "\n• PIN aus Google übernommen" : ""}${res.backup ? `\n\nSicherung vom alten Stand: ${res.backup}` : ""}\n\nDas Terminal lädt jetzt neu.`);
+ location.reload();
+ } catch (e) {
+ hideLoader(true);
+ srvRaw = false;
+ alert("⚠️ Übernahme aus Google abgebrochen – auf dem Server wurde nichts verändert.\n\n" + e.message);
+ } finally { srvRaw = false; }
  }
 
  // =========================================================================
@@ -6532,7 +6862,7 @@
  const sheetId = getSheetId();
  if (!sheetId) return { pairs: [], error: "Kein Google-Sheets-Link eingetragen." };
  const errors = [];
- try {
+ if (!SRV) try {
  const r = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent("Bestellliste")}`);
  const t = await r.text();
  if (!r.ok || /^\s*</.test(t)) throw new Error("kein Zugriff");
@@ -7059,7 +7389,21 @@
  // ABGLEICH Prüfliste ↔ Bestellliste ↔ Hauptlager-Datei – reine Kontrolle
  // ---------------------------------------------------------------------
  function exclBtn(orderId, name) {
- return `<button type="button" class="mgr-mini excl-btn" data-o="${esc(String(orderId))}" data-n="${esc(name)}" onclick="markExclusive(this.dataset.o, this.dataset.n)">⭐ Zum Spezialartikel machen</button>`;
+ return `<button type="button" class="mgr-mini excl-btn" data-o="${esc(String(orderId))}" data-n="${esc(name)}" onclick="markExclusive(this.dataset.o, this.dataset.n)">⭐ Zum Spezialartikel machen</button>` +
+ (SRV ? ` <button type="button" class="mgr-mini excl-btn" data-n="${esc(name)}" onclick="srvMapToList(this.dataset.n)">📋 In die Bestellliste aufnehmen</button>` : "");
+ }
+ // Server-Modus: Die Bestellliste (Hauptlager-Name -> eigener Artikel) wird im Terminal gepflegt statt in Google
+ async function srvMapToList(name, hlPreset) {
+ const hl = hlPreset || prompt(`Unter welchem Namen steht „${name}“ in der Bestell-Liste des Hauptlagers?\n(so wie im Bestellformular des Hauptlagers – dorthin wird künftig die Bestellmenge übertragen)`, name);
+ if (!hl || !hl.trim()) return false;
+ try { await withLoader("Nehme in die Bestellliste auf …", hl.trim(), () => postToScript({ action: "MAP_SET", hl: hl.trim(), name }), false); }
+ catch (e) { alert("⚠️ " + e.message); return false; }
+ sheetMapCache = null; sheetMapPairs = null; await loadSheetMapping();
+ if (ho) { try { ho.tab = await loadBestelllisteTab(); } catch (_) {} renderHandover(); }
+ try { nameCheck.at = 0; runNameCheck(true); } catch (_) {}
+ if (activeTab === "planning") initTable();
+ showToast(`📋 „${esc(name)}“ steht jetzt in der Bestellliste („${esc(hl.trim())}“)`, "ok", 6000);
+ return true;
  }
  function renderCrossCheck(o, m) {
  syncOrderExclusive(o);
@@ -8099,7 +8443,7 @@
  ${miss.map(x => `<tr><td>${esc(x.it.ort)}</td><td>${esc(x.it.name)}</td><td class="num">${fzNum(x.it.max)}</td><td class="num">${x.c.bestand}</td><td class="num">${fzNum(x.it.max) - x.c.bestand}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Alles vollständig.</p>"}
  ${v.hasMhd ? `<h2>Abgelaufen / läuft in ${v.warnDays} Tagen ab (${mhd.length})</h2>
  ${mhd.length ? `<table><thead><tr><th style="width:32%">Fach</th><th>Artikel</th><th class="c" style="width:24mm">MHD</th><th class="c" style="width:26mm">Status</th><th class="c" style="width:16mm">✓</th></tr></thead><tbody>
- ${mhd.map(x => `<tr><td>${esc(x.it.ort)}</td><td>${esc(x.it.name)}</td><td class="c">${fmt(x.c.mhd)}</td><td class="c ${x.d < 0 ? "warn" : ""}">${x.d < 0 ? "ABGELAUFEN" : `in ${x.d} Tagen`}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Nichts läuft ab.</p>"}` : ""}
+ ${mhd.map(x => `<tr class="${x.d < 0 ? "bad" : "soon"}"><td>${esc(x.it.ort)}</td><td>${esc(x.it.name)}</td><td class="c">${fmt(x.c.mhd)}</td><td class="c ${x.d < 0 ? "warn" : ""}">${x.d < 0 ? "ABGELAUFEN" : `in ${x.d} Tagen`}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Nichts läuft ab.</p>"}` : ""}
  <div class="pl-foot">Erstellt mit dem Lager-, Verfalls- & Fristen-Terminal · Unterschrift: ______________________</div></div>`;
  document.body.classList.add("printing-list");
  const done = () => { document.body.classList.remove("printing-list"); window.removeEventListener("afterprint", done); };
@@ -8123,8 +8467,8 @@
  if (fehlt) nMiss++;
  let st = "";
  if (d !== null && d < 0) { st = "ABGELAUFEN"; nEx++; } else if (d !== null && d <= v.warnDays) { st = `in ${d} T`; nSoon++; }
- const bad = fehlt || st;
- return `<tr${bad ? ' class="bad"' : ""}><td>${esc(it.name)}${it.bem ? ` <span style="color:#555">(${esc(it.bem)})</span>` : ""}</td><td class="num">${max}</td><td class="num">${c.bestand}</td><td class="num">${fehlt || ""}</td>${v.hasMhd ? `<td class="c">${fmt(c.mhd)}</td><td class="c ${st ? "warn" : ""}">${st || (c.mhd ? "ok" : "")}</td>` : ""}</tr>`;
+ const cls = (fehlt || st === "ABGELAUFEN") ? "bad" : st ? "soon" : "";
+ return `<tr${cls ? ` class="${cls}"` : ""}><td>${esc(it.name)}${it.bem ? ` <span style="color:#555">(${esc(it.bem)})</span>` : ""}</td><td class="num">${max}</td><td class="num">${c.bestand}</td><td class="num">${fehlt || ""}</td>${v.hasMhd ? `<td class="c">${fmt(c.mhd)}</td><td class="c ${st ? "warn" : ""}">${st || (c.mhd ? "ok" : "")}</td>` : ""}</tr>`;
  }).join("");
  return `<tr class="fach"><td colspan="${v.hasMhd ? 6 : 4}">${esc(g.ort)}</td></tr>${rows}`;
  }).join("");
@@ -8135,7 +8479,7 @@
  <span>Stand ${now.toLocaleDateString("de-DE")} ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}${live ? (by ? ` · kontrolliert von ${esc(by)}` : " · während der Kontrolle") : (last ? ` · letzte Kontrolle ${fmtDateDE(String(last.at).slice(0, 10))}${last.by ? ` (${esc(last.by)})` : ""}` : "")}</span></div>
  <table class="fz-full"><thead><tr><th>Artikel</th><th class="c" style="width:12mm">Soll</th><th class="c" style="width:12mm">Ist</th><th class="c" style="width:12mm">fehlt</th>${v.hasMhd ? `<th class="c" style="width:22mm">MHD</th><th class="c" style="width:24mm">Status</th>` : ""}</tr></thead>
  <tbody>${body}</tbody></table>
- <div class="pl-foot">Erstellt mit dem Lager-, Verfalls- & Fristen-Terminal · grau hinterlegt = fehlt oder läuft ab</div></div>`;
+ <div class="pl-foot">Erstellt mit dem Lager-, Verfalls- & Fristen-Terminal · rot = fehlt oder abgelaufen · gelb = läuft in ${v.warnDays} Tagen ab</div></div>`;
  document.body.classList.add("printing-list");
  const done = () => { document.body.classList.remove("printing-list"); window.removeEventListener("afterprint", done); };
  window.addEventListener("afterprint", done);
@@ -8422,7 +8766,7 @@
  ${miss.map(x => `<tr><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td class="num">${x.soll}</td><td class="num">${x.ist}</td><td class="num">${x.soll - x.ist}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Alles vollständig.</p>"}
  ${s.h ? `<h2>Abgelaufen / läuft in ${s.w} Tagen ab (${exp.length})</h2>
  ${exp.length ? `<table><thead><tr><th style="width:32%">Fach</th><th>Artikel</th><th class="c" style="width:24mm">MHD</th><th class="c" style="width:26mm">Status</th><th class="c" style="width:16mm">✓</th></tr></thead><tbody>
- ${exp.map(x => `<tr><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td class="c">${fmt(x.mhd)}</td><td class="c ${x.d < 0 ? "warn" : ""}">${x.d < 0 ? "ABGELAUFEN" : `in ${x.d} Tagen`}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Nichts lief ab.</p>"}` : ""}
+ ${exp.map(x => `<tr class="${x.d < 0 ? "bad" : "soon"}"><td>${esc(x.ort)}</td><td>${esc(x.name)}</td><td class="c">${fmt(x.mhd)}</td><td class="c ${x.d < 0 ? "warn" : ""}">${x.d < 0 ? "ABGELAUFEN" : `in ${x.d} Tagen`}</td><td class="chk"></td></tr>`).join("")}</tbody></table>` : "<p>Nichts lief ab.</p>"}` : ""}
  <div class="pl-foot">Nachdruck aus dem Verlauf (Stand der Kontrolle vom ${fmtDateTimeDE(cur.at)}) · Unterschrift: ______________________</div></div>`;
  } else {
  const groups = []; rows.forEach(x => { const g = groups[groups.length - 1]; if (g && g.ort === x.ort) g.rows.push(x); else groups.push({ ort: x.ort, rows: [x] }); });
@@ -8430,13 +8774,14 @@
  const body = groups.map(g => `<tr class="fach"><td colspan="${s.h ? 6 : 4}">${esc(g.ort || "ohne Fach")}</td></tr>` + g.rows.map(x => {
  const fehlt = Math.max(0, x.soll - x.ist); if (fehlt) nMiss++;
  let st = ""; if (x.d !== null && x.d < 0) { st = "ABGELAUFEN"; nEx++; } else if (x.d !== null && x.d <= s.w) { st = `in ${x.d} T`; nSoon++; }
- return `<tr${fehlt || st ? ' class="bad"' : ""}><td>${esc(x.name)}${x.bem ? ` <span style="color:#555">(${esc(x.bem)})</span>` : ""}</td><td class="num">${x.soll}</td><td class="num">${x.ist}</td><td class="num">${fehlt || ""}</td>${s.h ? `<td class="c">${fmt(x.mhd)}</td><td class="c ${st ? "warn" : ""}">${st || (x.mhd ? "ok" : "")}</td>` : ""}</tr>`;
+ const cls = (fehlt || st === "ABGELAUFEN") ? "bad" : st ? "soon" : "";
+ return `<tr${cls ? ` class="${cls}"` : ""}><td>${esc(x.name)}${x.bem ? ` <span style="color:#555">(${esc(x.bem)})</span>` : ""}</td><td class="num">${x.soll}</td><td class="num">${x.ist}</td><td class="num">${fehlt || ""}</td>${s.h ? `<td class="c">${fmt(x.mhd)}</td><td class="c ${st ? "warn" : ""}">${st || (x.mhd ? "ok" : "")}</td>` : ""}</tr>`;
  }).join("")).join("");
  html = `<div class="pl-section"><h1>Komplettliste ${esc(fh.name)}</h1>
  <div class="pl-meta"><span>RW Sassnitz · ${rows.length} Artikel${cur.mode !== "full" ? ` (nur kontrollierte: ${esc(FZ_MODE_LABEL[cur.mode] || cur.mode)})` : ""} · ${nMiss} nicht vollständig${s.h ? ` · ${nEx} abgelaufen · ${nSoon} in ${s.w} Tagen` : ""}</span><span>Stand der Kontrolle ${when}</span></div>
  <table class="fz-full"><thead><tr><th>Artikel</th><th class="c" style="width:12mm">Soll</th><th class="c" style="width:12mm">Ist</th><th class="c" style="width:12mm">fehlt</th>${s.h ? `<th class="c" style="width:22mm">MHD</th><th class="c" style="width:24mm">Status</th>` : ""}</tr></thead>
  <tbody>${body}</tbody></table>
- <div class="pl-foot">Nachdruck aus dem Verlauf · grau hinterlegt = fehlte oder lief ab (bezogen auf den Kontrolltag)</div></div>`;
+ <div class="pl-foot">Nachdruck aus dem Verlauf · rot = fehlte oder war abgelaufen · gelb = lief in ${s.w} Tagen ab (bezogen auf den Kontrolltag)</div></div>`;
  }
  document.getElementById("print-area").innerHTML = html;
  document.body.classList.add("printing-list");
@@ -8497,7 +8842,7 @@
  const e = fe.edit, i = fe.list.indexOf(fe.sel);
  html = `<div class="zw-card">
  <div class="mx-name">✏️ ${esc(fe.sel.name)}</div>
- <div class="mx-sub">Pos ${i + 1} · Zeile ${fe.sel.row} in „${esc(fe.name)}“ · Ist ${fzNum(fe.sel.bestand)}${fe.sel.mhd ? ` · MHD ${fmtDateDE(fe.sel.mhd)}` : ""}</div>
+ <div class="mx-sub">Pos ${i + 1} · ${SRV ? "" : `Zeile ${fe.sel.row} `}in „${esc(fe.name)}“ · Ist ${fzNum(fe.sel.bestand)}${fe.sel.mhd ? ` · MHD ${fmtDateDE(fe.sel.mhd)}` : ""}</div>
  <div class="mgr-newform" style="margin-top:8px;">
  <div class="full"><label for="fe-e-name">Bezeichnung *</label><input type="text" id="fe-e-name" value="${esc(e.name)}" oninput="fe.edit.name = this.value"></div>
  <div class="full"><label>Fach</label><input type="text" list="fe-orte" value="${esc(e.lagerort)}" oninput="fe.edit.lagerort = this.value"><datalist id="fe-orte">${feOrte().map(o => `<option value="${esc(o)}">`).join("")}</datalist></div>
@@ -8902,17 +9247,19 @@
  // =========================================================================
  // BESTANDSLISTE DRUCKEN (Reihenfolge wie im Terminal, Tabelle bleibt unberührt)
  // =========================================================================
- function openPrintList() {
- saveStepInputs();
- if (!allItems.length) { showToast("Erst die Tabelle laden.", "warn"); return; }
- const lager = new Set(allItems.map(i => (i.lagerort || "").trim() || "Ohne Lagerort"));
- document.getElementById("pl-info").textContent = `${allItems.length} Artikel in ${lager.size} Lagerorten · Reihenfolge wie im Terminal`;
+ let printItems = null; // Liste für den Druck (aus der Prüfung oder von den Lager-Werkzeugen)
+ function openPrintList(items) {
+ if (!items) saveStepInputs();
+ printItems = items || allItems;
+ if (!printItems.length) { showToast("Erst die Tabelle laden.", "warn"); return; }
+ const lager = new Set(printItems.map(i => (i.lagerort || "").trim() || "Ohne Lagerort"));
+ document.getElementById("pl-info").textContent = `${printItems.length} Artikel in ${lager.size} Lagerorten · Reihenfolge wie im Terminal`;
  document.getElementById("print-overlay").style.display = "flex";
  }
  function closePrintList() { document.getElementById("print-overlay").style.display = "none"; }
 
  function buildPrintHtml(opts) {
- let list = allItems.slice();
+ let list = (printItems || allItems).slice();
  if (opts.scope === "excl") list = list.filter(i => i.exklusiv);
  if (opts.scope === "std") list = list.filter(i => !i.exklusiv);
  const groups = [];
@@ -8974,6 +9321,199 @@
 
 
  // =========================================================================
+ // LAGER-WERKZEUGE (Startseite der Bestandsprüfung)
+ // Arbeiten mit der laufenden Prüfung oder – ohne Prüfung – mit einer frisch gelesenen
+ // Kopie der Liste. Dabei wird keine Prüfung begonnen und nichts gespeichert.
+ // =========================================================================
+ let toolCache = null, toolLoading = null;
+ async function toolItems(quiet) {
+ if (allItems.length) { saveStepInputs(); return allItems; }
+ if (toolCache && Date.now() - toolCache.at < 120000) return toolCache.items;
+ if (!toolLoading) toolLoading = (async () => {
+ const tabName = (LS.getRaw("saved_gsheet_tab") || document.getElementById("gsheet-tab-name").value || "Prüfung Verfallsdatum").trim();
+ const input = document.getElementById("gsheet-url").value.trim();
+ const P = parseStockMatrix(await fetchSheetMatrix(getSheetId(), tabName, input.match(/[?&#]gid=([0-9]+)/)), false);
+ if (!P.items.length) throw new Error("In der Tabelle wurden keine Artikel gefunden.");
+ mhdWarnDays = P.warnDays || mhdWarnDays;
+ stockSnapSave(P.items, P.warnDays);
+ toolCache = { at: Date.now(), items: applyTerminalOrder(P.items) };
+ return toolCache.items;
+ })().finally(() => { toolLoading = null; });
+ return quiet ? toolLoading : withLoader("Lese die Artikelliste …", "aus Google Sheets", () => toolLoading);
+ }
+ function toolOrte(items) {
+ const out = [], seen = new Map();
+ items.forEach(it => { const k = (it.lagerort || "").trim() || "Ohne Lagerort"; if (!seen.has(k)) { seen.set(k, 0); out.push(k); } seen.set(k, seen.get(k) + 1); });
+ return out.map(k => ({ ort: k, n: seen.get(k) }));
+ }
+ function toolOpen(title, html, okLabel, onOk) {
+ document.getElementById("tool-title").textContent = title;
+ document.getElementById("tool-body").innerHTML = html;
+ const ok = document.getElementById("tool-ok");
+ ok.style.display = okLabel ? "" : "none";
+ ok.textContent = okLabel || "";
+ ok.onclick = onOk || null;
+ document.getElementById("tool-overlay").style.display = "flex";
+ }
+ function toolClose() { document.getElementById("tool-overlay").style.display = "none"; }
+ function toolChecked() { return [...document.querySelectorAll("#tool-body .tool-list input:checked")].map(i => i.value); }
+ function toolAll(on) { document.querySelectorAll("#tool-body .tool-list input").forEach(i => { i.checked = on; }); }
+ function toolPickList(list) { // list: [{value, label}]
+ return `<div class="tool-row"><button type="button" class="pbtn pbtn-sm" onclick="toolAll(true)">Alle</button><button type="button" class="pbtn pbtn-sm" onclick="toolAll(false)">Keine</button></div>
+ <div class="tool-list">${list.map(x => `<label><input type="checkbox" value="${esc(x.value)}" checked> ${x.label}</label>`).join("")}</div>`;
+ }
+ function printArea(html) {
+ document.getElementById("print-area").innerHTML = html;
+ document.body.classList.add("printing-list");
+ const done = () => { document.body.classList.remove("printing-list"); window.removeEventListener("afterprint", done); };
+ window.addEventListener("afterprint", done);
+ setTimeout(() => window.print(), 60);
+ }
+ const toolStand = () => { const n = new Date(); return `${n.toLocaleDateString("de-DE")} ${n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`; };
+
+ // 🔎 Wo liegt …?
+ function toolFindWarm() { if (!allItems.length && !(toolCache && Date.now() - toolCache.at < 120000)) toolItems(true).catch(() => {}); }
+ let toolFindTimer = null;
+ function toolFind() {
+ clearTimeout(toolFindTimer);
+ toolFindTimer = setTimeout(async () => {
+ const q = normName(document.getElementById("lg-find").value), box = document.getElementById("lg-find-res");
+ if (q.length < 2) { box.innerHTML = ""; return; }
+ let items;
+ try { box.innerHTML = allItems.length || toolCache ? box.innerHTML : `<div class="ho-sub">Lade …</div>`; items = await toolItems(true); }
+ catch (e) { box.innerHTML = `<div class="ho-sub" style="color:var(--danger)">${esc(e.message)}</div>`; return; }
+ if (normName(document.getElementById("lg-find").value) !== q) return;
+ const words = q.split(" ");
+ const hits = items.filter(it => { const n = normName(it.name + " " + (it.bemerkung || "")); return words.every(w => n.includes(w)); });
+ box.innerHTML = hits.slice(0, 8).map(it => {
+ const d = it.mhd ? mhdDiffDays(it.mhd) : null;
+ const st = d === null ? "" : d < 0 ? `<span class="mx-badge st-red">abgelaufen ${fmtDateDE(it.mhd)}</span>` : d <= mhdWindow() ? `<span class="mx-badge st-orange">MHD ${fmtDateDE(it.mhd)}</span>` : `<span class="mx-sub">MHD ${fmtDateDE(it.mhd)}</span>`;
+ return `<div class="lg-find-row"><span class="n">${esc(it.name)}${it.exklusiv ? " ⭐" : ""} <span class="mx-sub">· Soll ${esc(it.soll)}${it.min ? ` · Min ${esc(it.min)}` : ""}</span> ${st}</span><span class="o">📍 ${esc((it.lagerort || "").trim() || "ohne Lagerort")}</span></div>`;
+ }).join("") + (hits.length > 8 ? `<div class="ho-sub">+ ${hits.length - 8} weitere – genauer suchen</div>` : "") + (hits.length ? "" : `<div class="ho-sub">Nichts gefunden.</div>`);
+ }, 180);
+ }
+
+ // 🏷️ Schrankbestückung: was gehört in welchen Schrank (ohne Ist/MHD – hält lange)
+ async function toolShelfSigns() {
+ let items; try { items = await toolItems(); } catch (e) { alert("⚠️ " + e.message); return; }
+ const orte = toolOrte(items);
+ toolOpen("🏷️ Schrankbestückung drucken", `<div class="ho-sub">Je Schrank/Lagerort eine Seite: Position, Artikel, Soll und Mindestbestand – zum Aufhängen an der Schranktür. Ohne Ist und MHD, damit der Zettel lange gilt.</div>
+ ${toolPickList(orte.map(o => ({ value: o.ort, label: `${esc(o.ort)} <span class="mx-sub">(${o.n})</span>` })))}
+ <div class="tool-row"><label><input type="checkbox" id="tool-sign-min" checked> Spalte „Min“</label><label><input type="checkbox" id="tool-sign-bem" checked> Bemerkungen</label></div>`, "🖨️ Drucken / als PDF", () => {
+ const pick = new Set(toolChecked()); if (!pick.size) { alert("Bitte mindestens einen Schrank wählen."); return; }
+ const withMin = document.getElementById("tool-sign-min").checked, withBem = document.getElementById("tool-sign-bem").checked;
+ const html = orte.filter(o => pick.has(o.ort)).map((o, gi) => {
+ const list = items.filter(it => ((it.lagerort || "").trim() || "Ohne Lagerort") === o.ort);
+ return `<section class="pl-section sign ${gi ? "newpage" : ""}"><h1>📍 ${esc(o.ort)}</h1>
+ <div class="pl-meta"><span>RW Sassnitz · Schrankbestückung · ${list.length} Artikel</span><span>Stand ${fmtDateDE(todayIso())}</span></div>
+ <table><thead><tr><th class="c" style="width:12mm">Pos</th><th>Artikel</th><th class="c" style="width:16mm">Soll</th>${withMin ? `<th class="c" style="width:16mm">Min</th>` : ""}</tr></thead><tbody>
+ ${list.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it.name)}${it.exklusiv ? " ⭐" : ""}${withBem && it.bemerkung ? ` <span style="color:#555;font-size:9pt">(${esc(it.bemerkung)})</span>` : ""}</td><td class="num">${esc(it.soll)}</td>${withMin ? `<td class="c">${esc(it.min || "")}</td>` : ""}</tr>`).join("")}
+ </tbody></table><div class="pl-foot">⭐ = Spezialartikel (wird per E-Mail bestellt) · Fehlt etwas oder liegt falsch? Bitte im Terminal melden.</div></section>`;
+ }).join("");
+ toolClose(); printArea(html);
+ });
+ }
+
+ // 🖨️ Bestandsliste (bisheriger Druck-Dialog)
+ async function toolPrintList() {
+ let items; try { items = await toolItems(); } catch (e) { alert("⚠️ " + e.message); return; }
+ openPrintList(items === allItems ? undefined : items);
+ }
+
+ // ⏳ Verfallsliste zum Abarbeiten
+ async function toolMhdPrint() {
+ let items; try { items = await toolItems(); } catch (e) { alert("⚠️ " + e.message); return; }
+ const w = mhdWindow();
+ toolOpen("⏳ Verfallsliste drucken", `<div class="ho-sub">Alle Artikel, die abgelaufen sind oder bald ablaufen – nach Schrank sortiert, mit Spalte für das neue MHD. Abgelaufenes rot, bald Ablaufendes gelb.</div>
+ <div class="tool-row">Zeitraum: abgelaufen + die nächsten <input type="number" id="tool-mhd-days" value="${w}" min="0" max="365"> Tage</div>
+ <div class="tool-row"><label><input type="checkbox" id="tool-mhd-nodate"> auch Artikel ohne MHD auflisten</label></div>`, "🖨️ Drucken / als PDF", () => {
+ const days = Math.max(0, Number(document.getElementById("tool-mhd-days").value) || 0), noDate = document.getElementById("tool-mhd-nodate").checked;
+ const rows = items.map(it => ({ it, d: it.mhd ? mhdDiffDays(it.mhd) : null })).filter(x => x.d === null ? noDate : x.d <= days);
+ if (!rows.length) { alert("In diesem Zeitraum läuft nichts ab."); return; }
+ const orte = toolOrte(rows.map(x => x.it));
+ const ex = rows.filter(x => x.d !== null && x.d < 0).length;
+ const body = orte.map(o => `<tr class="fach"><td colspan="5">${esc(o.ort)}</td></tr>` + rows.filter(x => ((x.it.lagerort || "").trim() || "Ohne Lagerort") === o.ort).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9)).map(x =>
+ `<tr class="${x.d === null ? "" : x.d < 0 ? "bad" : "soon"}"><td>${esc(x.it.name)}${x.it.exklusiv ? " ⭐" : ""}</td><td class="c">${x.it.mhd ? fmtDateDE(x.it.mhd) : "–"}</td><td class="c">${x.d === null ? "kein MHD" : x.d < 0 ? "ABGELAUFEN" : x.d === 0 ? "heute" : `in ${x.d} T`}</td><td class="c">${esc(x.it.soll)}</td><td></td></tr>`).join("")).join("");
+ toolClose();
+ printArea(`<div class="pl-section"><h1>Verfallsliste Lager RW Sassnitz</h1>
+ <div class="pl-meta"><span>${rows.length} Artikel · ${ex} abgelaufen · Zeitraum ${days} Tage</span><span>Stand ${toolStand()}</span></div>
+ <table class="fz-full"><thead><tr><th>Artikel</th><th class="c" style="width:22mm">MHD</th><th class="c" style="width:24mm">Status</th><th class="c" style="width:12mm">Soll</th><th class="c" style="width:30mm">neues MHD / ✓</th></tr></thead><tbody>${body}</tbody></table>
+ <div class="pl-foot">rot = abgelaufen · gelb = läuft in ${days} Tagen ab · neue Daten danach im Terminal unter „⏳ Ablaufende Artikel“ eintragen · Unterschrift: ______________________</div></div>`);
+ });
+ }
+
+ // 🚑 Fahrzeugbestückung (Soll je Fach)
+ async function toolVehicleSigns() {
+ if (!fzData) { const c = LS.get(KEY_FZCACHE, null); if (c && Array.isArray(c.data)) fzData = c.data; }
+ if (!fzData || !fzLoadedAt) { try { fzRefresh(); } catch (_) {} }
+ try { await fzEnsureFresh(); } catch (_) {}
+ if (!fzData || !fzData.length) { try { await withLoader("Lade die Fahrzeuge …", "", () => loadVehicles(true)); } catch (_) {} }
+ const vs = fzData || [];
+ if (!vs.length) { alert("Keine Fahrzeuge gefunden."); return; }
+ toolOpen("🚑 Fahrzeugbestückung drucken", `<div class="ho-sub">Je Fahrzeug die Sollbestückung Fach für Fach – zum Einräumen oder als Packliste. Für den aktuellen Zustand mit Ist und MHD: „📄 Komplettliste“ bei der Fahrzeugkontrolle.</div>
+ ${toolPickList(vs.map(v => ({ value: v.name, label: `${esc(v.name)} <span class="mx-sub">(${v.items.length} Artikel${v.template ? " · Schablone" : ""})</span>` })))}
+ <div class="tool-row"><label><input type="checkbox" id="tool-fz-check" checked> Spalte zum Abhaken</label></div>`, "🖨️ Drucken / als PDF", () => {
+ const pick = new Set(toolChecked()); if (!pick.size) { alert("Bitte mindestens ein Fahrzeug wählen."); return; }
+ const chk = document.getElementById("tool-fz-check").checked;
+ const html = vs.filter(v => pick.has(v.name)).map((v, vi) => {
+ const body = fzGroups(v).map(g => `<tr class="fach"><td colspan="${chk ? 4 : 3}">${esc(g.ort)}</td></tr>` + g.items.map(i => { const it = v.items[i];
+ return `<tr><td>${esc(it.name)}${it.bem ? ` <span style="color:#555">(${esc(it.bem)})</span>` : ""}</td><td class="num">${fzNum(it.max)}</td><td class="c">${it.min === "" || it.min === undefined || it.min === null ? "" : esc(it.min)}</td>${chk ? "<td></td>" : ""}</tr>`; }).join("")).join("");
+ return `<div class="pl-section ${vi ? "newpage" : ""}"><h1>Bestückung ${esc(v.name)}</h1>
+ <div class="pl-meta"><span>RW Sassnitz · ${v.items.length} Artikel · ${fzGroups(v).length} Fächer${v.template ? " · Schablone" : ""}</span><span>Stand ${fmtDateDE(todayIso())}</span></div>
+ <table class="fz-full"><thead><tr><th>Artikel</th><th class="c" style="width:14mm">Soll</th><th class="c" style="width:14mm">Min</th>${chk ? `<th class="c" style="width:16mm">✓</th>` : ""}</tr></thead><tbody>${body}</tbody></table>
+ <div class="pl-foot">Erstellt mit dem Lager-, Verfalls- & Fristen-Terminal</div></div>`;
+ }).join("");
+ toolClose(); printArea(html);
+ });
+ }
+
+ // 🩺 Datencheck: was in der Artikelliste nicht stimmt
+ async function toolDataCheck() {
+ let items; try { items = await toolItems(); } catch (e) { alert("⚠️ " + e.message); return; }
+ let pairs = null;
+ try { await withLoader("Prüfe die Bestellliste …", "", loadSheetMapping); pairs = sheetMapPairs; } catch (_) {}
+ const count = new Map(); items.forEach(it => { const k = normName(it.name); count.set(k, (count.get(k) || 0) + 1); });
+ const year = new Date().getFullYear();
+ const linked = pairs ? new Set(pairs.map(p => normName(p.name))) : null;
+ const groups = [
+ { t: "Doppelte Artikelnamen", hint: "Gleicher Name mehrfach – Bestellmengen können verwechselt werden.", list: [...new Set(items.filter(it => count.get(normName(it.name)) > 1).map(it => `${it.name} (${count.get(normName(it.name))}×)`))] },
+ { t: "Ohne Lagerort", hint: "Erscheint in keinem Schrank – beim Prüfen leicht übersehen.", list: items.filter(it => !(it.lagerort || "").trim()).map(it => it.name) },
+ { t: "Soll ist 0 oder leer", hint: "Wird nie nachbestellt.", list: items.filter(it => !(Number(it.soll) > 0)).map(it => it.name) },
+ { t: "Min größer als Soll", hint: "Mindestbestand über dem Sollbestand – vermutlich vertauscht.", list: items.filter(it => Number(it.min) > Number(it.soll)).map(it => `${it.name} (Min ${it.min} / Soll ${it.soll})`) },
+ { t: "MHD unplausibel", hint: "Vor 2015 oder mehr als 15 Jahre in der Zukunft – Tippfehler?", list: items.filter(it => { if (!it.mhd) return false; const y = Number(String(it.mhd).slice(0, 4)); return y < 2015 || y > year + 15; }).map(it => `${it.name} (${fmtDateDE(it.mhd)})`) },
+ { t: "Abgelaufen", hint: "Austauschen und neues MHD eintragen.", list: items.filter(it => it.mhd && mhdDiffDays(it.mhd) < 0).map(it => `${it.name} (${fmtDateDE(it.mhd)} · ${(it.lagerort || "").trim() || "ohne Lagerort"})`) },
+ ];
+ if (linked) groups.push({ t: "Nicht in der Bestellliste (und kein ⭐ Spezialartikel)", hint: "Bestellmengen dieser Artikel landen weder in der Hauptlager-Liste noch in der E-Mail.", list: items.filter(it => !it.exklusiv && !linked.has(normName(it.name))).map(it => it.name) });
+ groups.push({ t: "Ohne MHD", hint: "Nur zur Info – bei Verbrauchsmaterial oft normal.", list: items.filter(it => !it.mhd).map(it => it.name), info: true });
+ const bad = groups.filter(g => !g.info && g.list.length).reduce((a, g) => a + g.list.length, 0);
+ toolOpen("🩺 Datencheck der Artikelliste", `<div class="ho-sub" style="margin-bottom:6px;">${items.length} Artikel geprüft · ${bad ? `<strong style="color:var(--danger)">${bad} Auffälligkeit(en)</strong>` : `<strong style="color:var(--success)">alles in Ordnung</strong>`}. Ändern lässt sich alles über „🛒 Zwischenbestellung / einzelner Artikel“ bzw. „⏳ Ablaufende Artikel“.</div>
+ <div class="tool-list" style="max-height:55vh;">${groups.map(g => `<details class="tool-issue"${g.list.length && !g.info && g.list.length <= 12 ? " open" : ""}><summary>${g.list.length ? (g.info ? "ℹ️" : "⚠️") : "✅"} ${esc(g.t)}: ${g.list.length}</summary>
+ <div class="ho-sub">${esc(g.hint)}</div>${g.list.length ? `<ul>${g.list.slice(0, 80).map(n => `<li>${esc(n)}</li>`).join("")}${g.list.length > 80 ? `<li>… und ${g.list.length - 80} weitere</li>` : ""}</ul>` : ""}</details>`).join("")}</div>`,
+ "🖨️ Drucken", () => {
+ toolClose();
+ printArea(`<div class="pl-section"><h1>Datencheck Artikelliste</h1><div class="pl-meta"><span>${items.length} Artikel · ${bad} Auffälligkeit(en)</span><span>Stand ${toolStand()}</span></div>
+ ${groups.filter(g => g.list.length).map(g => `<h2>${esc(g.t)} (${g.list.length})</h2><table><tbody>${g.list.map(n => `<tr><td>${esc(n)}</td><td class="chk" style="width:16mm"></td></tr>`).join("")}</tbody></table>`).join("")}</div>`);
+ });
+ }
+
+ // 📥 Excel-Export der ganzen Liste
+ async function toolExcel() {
+ if (allItems.length) { exportExcel(); return; }
+ let items; try { items = await toolItems(); } catch (e) { alert("⚠️ " + e.message); return; }
+ const head = ["Pos", "Material/Produktname", "Min", "Soll", "Bestand", "Bestellmenge", "Lagerort", "Exklusiver Artikel", "Bemerkung", "MHD"];
+ const rows = items.map((it, i) => {
+ let mhd = "";
+ if (/^\d{4}-\d{2}-\d{2}$/.test(String(it.mhd || ""))) { const p = it.mhd.split("-").map(Number); mhd = new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
+ return [i + 1, it.name, it.min, it.soll, calcBestand(it), it.bestellmenge === "" ? "" : it.bestellmenge, it.lagerort || "", it.exklusiv ? "Ja" : "Nein", it.bemerkung || "", mhd];
+ });
+ const ws = XLSX.utils.aoa_to_sheet([head, ...rows], { cellDates: true, dateNF: "dd.mm.yyyy" });
+ ws["!cols"] = [{ wch: 5 }, { wch: 40 }, { wch: 6 }, { wch: 6 }, { wch: 8 }, { wch: 12 }, { wch: 20 }, { wch: 10 }, { wch: 24 }, { wch: 12 }];
+ const wb = XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb, ws, "Prüfung Verfallsdatum");
+ XLSX.writeFile(wb, `Artikelliste_RW_Sassnitz_${todayIso()}.xlsx`);
+ }
+
+ // =========================================================================
  // GOOGLE-TABELLE IN TERMINAL-REIHENFOLGE SORTIEREN (Apps Script ab 2.3)
  // Das Script verschiebt Zeilen mit Googles "Zeilen verschieben", prüft danach alle
  // festen Verweise und macht bei der kleinsten Abweichung alles rückgängig.
@@ -9024,7 +9564,7 @@
  // Bei jedem neuen Hochladen auf GitHub wird APP_VERSION erhöht. Das Terminal schaut
  // regelmäßig nach, ob auf dem Server eine neuere index.html liegt, und bietet das Update an.
  // =========================================================================
- const APP_VERSION = "2026.11.27-9";
+ const APP_VERSION = "2026.11.27-12";
  let updateCheckAt = 0, updateFound = null;
  async function checkForUpdate(force) {
  if (!/^https?:$/.test(location.protocol) || updateFound) return;
@@ -9105,6 +9645,7 @@
  if (LS.getRaw("rw_sassnitz_dark_mode") === null) { document.body.classList.toggle("dark-theme", e.matches); setThemeButton(e.matches); }
  });
 
+ if (SRV) srvSetup();
  loadPlanningLocal();
  updateDraftBox();
  pinSync(); // gemeinsame PIN (ab Skript 3.6) schon vor dem Entsperren holen
